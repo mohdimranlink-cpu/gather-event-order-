@@ -1,0 +1,1981 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gather Orders">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./app-icon-192.png">
+  <title>Gather — Event Orders</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2b24;
+      --muted: #718078;
+      --line: #e5e9e3;
+      --paper: #fff;
+      --canvas: #f5f4ef;
+      --green: #376b50;
+      --green-dark: #28523c;
+      --green-pale: #eaf2eb;
+      --gold: #c28a44;
+      --shadow: 0 12px 40px rgba(32, 48, 37, .06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      align-items: center;
+      background: rgba(255,255,255,.92);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      min-height: 74px;
+      padding: 0 clamp(18px, 5vw, 72px);
+    }
+
+    .brand { align-items: center; display: flex; gap: 12px; }
+    .brand-mark {
+      align-items: center;
+      background: var(--green);
+      border-radius: 12px;
+      color: white;
+      display: flex;
+      font-size: 19px;
+      height: 40px;
+      justify-content: center;
+      width: 40px;
+    }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.04em; }
+    .brand-caption { color: var(--muted); font-size: 11px; margin-top: -3px; }
+    .local-note { color: var(--muted); font-size: 12px; }
+    .topbar-actions { align-items: center; display: flex; gap: 14px; }
+    .language-select { background: white; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); min-height: 37px; padding: 0 10px; }
+    .sr-only { height: 1px; margin: -1px; overflow: hidden; position: absolute; width: 1px; clip: rect(0, 0, 0, 0); }
+
+    main { margin: 0 auto; max-width: 1180px; padding: 44px 24px 72px; }
+    .heading-row {
+      align-items: flex-end;
+      display: flex;
+      gap: 24px;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -.055em; line-height: 1.15; margin: 7px 0 8px; }
+    .subtitle { color: var(--muted); margin: 0; }
+    .button {
+      align-items: center;
+      background: var(--green);
+      border: 1px solid var(--green);
+      border-radius: 9px;
+      color: white;
+      display: inline-flex;
+      font-weight: 650;
+      gap: 8px;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 16px;
+      transition: background .15s, transform .15s;
+    }
+    .button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .button.secondary { background: white; border-color: var(--line); color: var(--ink); }
+    .button.secondary:hover { background: #f8faf7; }
+    .button.danger { background: white; border-color: #eed8d3; color: #a4493d; }
+    .button.danger:hover { background: #fff5f2; }
+
+    .stats { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); margin-bottom: 23px; }
+    .stat {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 17px 19px;
+    }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-value { font-size: 24px; font-weight: 740; letter-spacing: -.04em; margin-top: 3px; }
+
+    .analytics {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-bottom: 23px;
+    }
+    .analytics-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      min-height: 112px;
+      padding: 17px 19px;
+    }
+    .analytics-card.status-card { grid-column: span 1; }
+    .analytics-title { color: var(--muted); font-size: 12px; }
+    .analytics-value { font-size: 24px; font-weight: 740; letter-spacing: -.04em; margin-top: 3px; }
+    .analytics-detail { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .status-bars { display: grid; gap: 8px; margin-top: 11px; }
+    .status-row { align-items: center; display: grid; gap: 8px; grid-template-columns: 72px minmax(40px, 1fr) 24px; font-size: 11px; }
+    .status-track { background: #edf0ec; border-radius: 99px; height: 7px; overflow: hidden; }
+    .status-fill { background: var(--green); border-radius: 99px; height: 100%; transition: width .25s ease; }
+    .status-count { color: var(--muted); text-align: end; }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .toolbar {
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      padding: 17px 20px;
+    }
+    .toolbar h2 { font-size: 16px; letter-spacing: -.02em; margin: 0; }
+    .toolbar-actions { display: flex; flex: 1; gap: 9px; justify-content: flex-end; }
+    .search {
+      background: #fbfcfa;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 39px;
+      max-width: 265px;
+      padding: 0 12px;
+      width: 100%;
+    }
+    .filter {
+      background: #fbfcfa;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 39px;
+      padding: 0 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; min-width: 840px; text-align: left; width: 100%; }
+    th { background: #fbfcfa; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    th, td { border-bottom: 1px solid #edf0ec; padding: 13px 19px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fcfdfa; }
+    tbody tr[data-order-id] { cursor: pointer; }
+    td { font-size: 13px; }
+    .customer { font-weight: 680; }
+    .subtext { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .badge { border-radius: 100px; display: inline-block; font-size: 11px; font-weight: 650; padding: 4px 9px; white-space: nowrap; }
+    .badge.received { background: #edf2fb; color: #4a6390; }
+    .badge.confirmed { background: #e8f3eb; color: #39704d; }
+    .badge.pending { background: #fff3df; color: #946823; }
+    .badge.completed { background: #edf0ee; color: #58655d; }
+    .badge.draft { background: #f0edfa; color: #65558e; }
+    .row-actions { display: flex; gap: 7px; }
+    .icon-button {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: #53645a;
+      font-size: 12px;
+      min-height: 30px;
+      padding: 0 9px;
+    }
+    .icon-button:hover { border-color: #b7c8bb; color: var(--green-dark); }
+    .reminder-button { position: relative; }
+    .reminder-count {
+      align-items: center;
+      background: #b44e40;
+      border: 2px solid white;
+      border-radius: 999px;
+      color: white;
+      display: inline-flex;
+      font-size: 10px;
+      font-weight: 750;
+      height: 19px;
+      justify-content: center;
+      min-width: 19px;
+      padding: 0 4px;
+    }
+    .empty { color: var(--muted); padding: 48px 20px; text-align: center; }
+    .empty strong { color: var(--ink); display: block; font-size: 16px; margin-bottom: 4px; }
+
+    dialog {
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 24px 90px rgba(21, 33, 25, .24);
+      color: var(--ink);
+      max-height: min(90vh, 900px);
+      max-width: 720px;
+      overflow: auto;
+      padding: 0;
+      width: calc(100% - 28px);
+    }
+    dialog::backdrop { background: rgba(24, 35, 28, .42); backdrop-filter: blur(2px); }
+    #reminderDialog { max-width: 520px; }
+    .reminder-dialog-body { padding: 18px 26px 24px; }
+    .reminder-list { display: grid; gap: 10px; margin: 14px 0 20px; }
+    .reminder-item { background: #fbfcfa; border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; }
+    .reminder-item strong { display: block; }
+    .reminder-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .form-head { align-items: flex-start; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; padding: 22px 26px 18px; }
+    .form-head h2 { font-size: 21px; letter-spacing: -.04em; margin: 0 0 3px; }
+    .form-head p { color: var(--muted); font-size: 13px; margin: 0; }
+    .close-button { background: none; border: 0; color: var(--muted); font-size: 23px; line-height: 1; padding: 3px 6px; }
+    form { padding: 20px 26px 0; }
+    .section-label { color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: .13em; margin: 5px 0 13px; text-transform: uppercase; }
+    .fields { display: grid; gap: 15px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; font-weight: 650; margin-bottom: 6px; }
+    .optional { color: #929d95; font-weight: 450; }
+    input, select, textarea {
+      background: #fff;
+      border: 1px solid #dfe5df;
+      border-radius: 8px;
+      color: var(--ink);
+      outline: none;
+      padding: 10px 11px;
+      width: 100%;
+    }
+    input, select { min-height: 41px; }
+    textarea { min-height: 78px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: #73987e; box-shadow: 0 0 0 3px rgba(55,107,80,.11); }
+    .form-actions { background: #fbfcfa; border-top: 1px solid var(--line); display: flex; gap: 9px; justify-content: flex-end; margin: 23px -26px 0; padding: 15px 26px; }
+    .order-details-body { padding: 0 26px 24px; }
+    .order-details-section { margin-top: 20px; }
+    .order-details-section h3 { color: var(--green); font-size: 11px; letter-spacing: .1em; margin: 0 0 11px; text-transform: uppercase; }
+    .order-details-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .order-detail { min-width: 0; }
+    .order-detail-label { color: var(--muted); display: block; font-size: 11px; margin-bottom: 2px; }
+    .order-detail-value { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .order-details-empty { color: var(--muted); padding: 24px 0 0; }
+    .toast { background: #263d2e; border-radius: 9px; bottom: 20px; box-shadow: var(--shadow); color: white; left: 50%; opacity: 0; padding: 11px 16px; pointer-events: none; position: fixed; transform: translate(-50%, 10px); transition: .2s; z-index: 5; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    [hidden] { display: none !important; }
+    .auth-panel { margin: 9vh auto; max-width: 440px; padding: 0 16px; }
+    .auth-card { background: white; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 25px; }
+    .auth-actions { align-items: center; display: flex; flex-direction: column; gap: 10px; }
+    .text-button { background: none; border: 0; color: var(--green); cursor: pointer; font: inherit; padding: 4px 8px; text-decoration: underline; }
+    .password-row { align-items: center; display: flex; gap: 8px; }
+    .password-row input { flex: 1; width: 100%; }
+    .password-toggle { border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); cursor: pointer; min-height: 42px; padding: 0 10px; }
+    .auth-card h1 { font-size: 25px; }
+    .auth-card p { color: var(--muted); font-size: 13px; }
+    .auth-field { margin: 15px 0; }
+    .auth-field label { display: block; font-size: 12px; font-weight: 650; margin-bottom: 6px; }
+    .auth-card .button { width: 100%; }
+    .auth-message { color: #a4493d !important; min-height: 1.5em; }
+    .cloud-notice { background: #fff3df; border: 1px solid #f0dfc2; border-radius: 9px; color: #76551f; font-size: 13px; margin-bottom: 18px; padding: 11px 14px; }
+
+    @media (max-width: 650px) {
+      .topbar { align-items: stretch; flex-direction: column; gap: 12px; min-height: 64px; padding: 14px 17px; }
+      .topbar-actions { align-items: center; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
+      .topbar-actions .language-select { grid-column: 1; max-width: 135px; width: 100%; }
+      .topbar-actions .reminder-button { grid-column: 2; justify-self: end; min-height: 38px; padding: 0 10px; }
+      .topbar-actions .local-note { display: none; }
+      .topbar-actions #accountEmail { grid-column: 1; max-width: 100%; min-width: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+      .topbar-actions #logoutButton { grid-column: 2; justify-self: end; min-height: 38px; padding: 0 10px; }
+      main { padding: 29px 14px 48px; }
+      .heading-row { align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+      .heading-row .button { width: 100%; }
+      .stats { gap: 8px; }
+      .analytics { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { border-radius: 10px; padding: 12px 11px; }
+      .stat-label { font-size: 10px; }
+      .stat-value { font-size: 21px; }
+      .analytics-card { min-height: 104px; padding: 12px 11px; }
+      .analytics-card.status-card { grid-column: 1 / -1; }
+      .analytics-value { font-size: 21px; }
+      .toolbar { align-items: stretch; display: block; padding: 15px; }
+      .toolbar h2 { margin-bottom: 12px; }
+      .toolbar-actions { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; width: 100%; }
+      .search { grid-column: 1 / -1; max-width: none; width: 100%; }
+      .filter { min-width: 0; width: 100%; }
+      .toolbar-actions > .button { min-width: 0; padding: 0 8px; white-space: normal; }
+      .table-wrap { overflow: visible; }
+      table { display: block; min-width: 0; width: 100%; }
+      thead { display: none; }
+      tbody { display: block; }
+      tbody tr { background: white; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 10px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; padding: 14px; }
+      tbody tr:last-child { border-bottom: 1px solid var(--line); }
+      td { border: 0; min-width: 0; overflow-wrap: anywhere; padding: 0; }
+      td::before { color: var(--muted); content: attr(data-label); display: block; font-size: 9px; font-weight: 750; letter-spacing: .1em; margin-bottom: 3px; text-transform: uppercase; }
+      td:nth-child(1), td:nth-child(2), td:nth-child(7) { grid-column: 1 / -1; }
+      .form-head { padding: 19px 18px 15px; }
+      form { padding: 17px 18px 0; }
+      .fields { gap: 13px 10px; }
+      .field.full { grid-column: 1 / -1; }
+      .form-actions { margin: 20px -18px 0; padding: 13px 18px; }
+      .order-details-body { padding: 0 18px 20px; }
+      .order-details-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 390px) {
+      .fields { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .stat { padding: 11px 9px; }
+    }
+    @media print {
+      body { background: white; }
+      .topbar, .heading-row .button, .stats, .analytics, .toolbar, .row-actions, .subtext { display: none !important; }
+      main { max-width: none; padding: 0; }
+      .panel { border: 0; box-shadow: none; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-panel" id="loginPanel" hidden>
+    <div style="display:flex; justify-content:flex-end; margin-bottom:12px">
+      <label class="sr-only" for="loginLanguageSelect" data-i18n="language">Language</label>
+      <select class="language-select" id="loginLanguageSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </div>
+    <div class="brand" style="justify-content:center; margin-bottom:18px">
+      <div class="brand-mark" aria-hidden="true">G</div>
+      <div>
+        <div class="brand-name">Gather</div>
+        <div class="brand-caption">Event order book</div>
+      </div>
+    </div>
+    <div class="auth-card">
+      <h1 id="authTitle" data-i18n="companySignIn">Staff sign in</h1>
+      <p id="authDescription" data-i18n="companySignInHelp">Use your work email and password if you already have an account. New staff should create an account once, then sign in here.</p>
+      <form id="loginForm">
+        <div class="auth-field">
+          <label for="loginEmail" data-i18n="emailAddress">Email address</label>
+          <input id="loginEmail" type="email" autocomplete="username" required>
+        </div>
+        <div class="auth-field">
+          <label for="loginPassword" data-i18n="password">Password</label>
+          <div class="password-row">
+            <input id="loginPassword" type="password" autocomplete="current-password" required>
+            <button class="password-toggle" type="button" aria-label="Show password" data-i18n="showPassword" data-password-target="loginPassword">Show</button>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button class="button" id="loginSubmitButton" type="submit" data-i18n="signIn" disabled>Sign in</button>
+          <button class="text-button" id="forgotPasswordButton" type="button" data-i18n="forgotPassword">Forgot password?</button>
+          <button class="text-button" id="showSignupButton" type="button" data-i18n="createAccount">Create an account</button>
+        </div>
+        <p class="auth-message" id="loginMessage" role="status" aria-live="polite"></p>
+      </form>
+      <form id="signupForm" hidden>
+        <div class="auth-field">
+          <label for="signupFirstName" data-i18n="firstName">First name</label>
+          <input id="signupFirstName" type="text" autocomplete="given-name" required>
+        </div>
+        <div class="auth-field">
+          <label for="signupLastName" data-i18n="lastName">Last name</label>
+          <input id="signupLastName" type="text" autocomplete="family-name" required>
+        </div>
+        <div class="auth-field">
+          <label for="signupEmail" data-i18n="emailAddress">Email address</label>
+          <input id="signupEmail" type="email" autocomplete="email" required>
+        </div>
+        <div class="auth-field">
+          <label for="signupPassword" data-i18n="password">Password</label>
+          <div class="password-row">
+            <input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <button class="password-toggle" type="button" aria-label="Show password" data-i18n="showPassword" data-password-target="signupPassword">Show</button>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="signupConfirmPassword" data-i18n="confirmPassword">Confirm password</label>
+          <div class="password-row">
+            <input id="signupConfirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <button class="password-toggle" type="button" aria-label="Show password" data-i18n="showPassword" data-password-target="signupConfirmPassword">Show</button>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button class="button" id="signupSubmitButton" type="submit" data-i18n="createAccount">Create an account</button>
+          <button class="text-button" id="signupForgotPasswordButton" type="button" data-i18n="forgotPassword">Forgot password?</button>
+          <button class="text-button" id="showLoginButton" type="button" data-i18n="backToSignIn">Already have an account? Sign in</button>
+        </div>
+        <p class="auth-message" id="signupMessage" role="status" aria-live="polite"></p>
+      </form>
+      <form id="resetPasswordForm" hidden>
+        <div class="auth-field">
+          <label for="newPassword" data-i18n="newPassword">New password</label>
+          <div class="password-row">
+            <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <button class="password-toggle" type="button" aria-label="Show password" data-i18n="showPassword" data-password-target="newPassword">Show</button>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="confirmPassword" data-i18n="confirmPassword">Confirm password</label>
+          <div class="password-row">
+            <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <button class="password-toggle" type="button" aria-label="Show password" data-i18n="showPassword" data-password-target="confirmPassword">Show</button>
+          </div>
+        </div>
+        <button class="button" id="resetPasswordButton" type="submit" data-i18n="updatePassword">Update password</button>
+        <p class="auth-message" id="resetPasswordMessage" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <div id="appShell" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">G</div>
+      <div>
+        <div class="brand-name">Gather</div>
+        <div class="brand-caption">Event order book</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="sr-only" for="languageSelect" data-i18n="language">Language</label>
+      <select class="language-select" id="languageSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+      <button class="button secondary reminder-button" id="reminderButton" type="button" aria-label="Event reminders" data-i18n-aria-label="eventReminders">
+        <span aria-hidden="true">🔔</span><span data-i18n="reminders">Reminders</span>
+        <span class="reminder-count" id="reminderCount" hidden>0</span>
+      </button>
+      <div class="local-note" id="localStorageNote" data-i18n="localStorageNote">Your orders are saved on this device</div>
+      <div class="local-note" id="cloudStorageNote" data-i18n="personalStorageNote" hidden>Your orders are private to your account</div>
+      <div class="local-note" id="accountEmail" hidden></div>
+      <button class="button secondary" id="logoutButton" type="button" data-i18n="signOut" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="cloud-notice" id="cloudSetupNotice" data-i18n="cloudNotConfigured" hidden>Shared cloud access is not configured. Orders are saved on this device only.</div>
+    <div class="heading-row">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow">Good planning starts here</div>
+        <h1 data-i18n="eventOrders">Event orders</h1>
+        <p class="subtitle" data-i18n="subtitle">Keep every customer, date, and event detail in one place.</p>
+      </div>
+      <button class="button" id="newOrderButton" type="button"><span aria-hidden="true">＋</span> <span data-i18n="newOrder">New order</span></button>
+    </div>
+
+    <section class="stats" aria-label="Order summary" data-i18n-aria-label="orderSummary">
+      <div class="stat"><div class="stat-label" data-i18n="allOrders">All orders</div><div class="stat-value" id="allCount">0</div></div>
+      <div class="stat"><div class="stat-label" data-i18n="upcomingEvents">Upcoming events</div><div class="stat-value" id="upcomingCount">0</div></div>
+      <div class="stat"><div class="stat-label" data-i18n="awaitingConfirmation">Awaiting confirmation</div><div class="stat-value" id="pendingCount">0</div></div>
+    </section>
+
+    <section class="analytics" aria-label="Business analytics" data-i18n-aria-label="businessAnalytics">
+      <div class="analytics-card">
+        <div class="analytics-title" data-i18n="quotedRevenue">Quoted revenue</div>
+        <div class="analytics-value" id="quotedRevenue">0.000 BHD</div>
+        <div class="analytics-detail" id="confirmedRevenueDetail"></div>
+      </div>
+      <div class="analytics-card">
+        <div class="analytics-title" data-i18n="thisMonth">Events this month</div>
+        <div class="analytics-value" id="monthEventCount">0</div>
+        <div class="analytics-detail" id="customerMixDetail"></div>
+      </div>
+      <div class="analytics-card status-card">
+        <div class="analytics-title" data-i18n="statusBreakdown">Status breakdown</div>
+        <div class="status-bars" id="statusBars"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="ordersHeading">
+      <div class="toolbar">
+        <h2 id="ordersHeading" data-i18n="yourOrders">Your orders</h2>
+        <div class="toolbar-actions">
+          <input class="search" id="searchInput" type="search" placeholder="Search customer, phone, or event..." aria-label="Search orders" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchOrders">
+          <select class="filter" id="statusFilter" aria-label="Filter by status" data-i18n-aria-label="filterByStatus">
+            <option value="" data-i18n="allStatuses">All statuses</option>
+            <option value="Draft" data-i18n="draft">Draft</option><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option>
+          </select>
+          <button class="button secondary" id="refreshOrdersButton" type="button" data-i18n="refreshOrders" hidden>Refresh orders</button>
+          <button class="button secondary" id="printButton" type="button" data-i18n="print">Print</button>
+        </div>
+      </div>
+      <div id="orderList"></div>
+    </section>
+  </main>
+  </div>
+
+  <dialog id="orderDialog" aria-labelledby="dialogTitle">
+    <div class="form-head">
+      <div>
+        <h2 id="dialogTitle" data-i18n="newEventOrder">New event order</h2>
+        <p id="autosaveStatus" data-i18n="autoSaveHint">Changes save automatically on this device.</p>
+      </div>
+      <button class="close-button" id="closeDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">×</button>
+    </div>
+    <form id="orderForm">
+      <input type="hidden" name="id">
+      <input type="hidden" name="address">
+      <input type="hidden" name="area">
+      <input type="hidden" name="postalCode">
+      <input type="hidden" name="governorate">
+      <div class="section-label" data-i18n="peopleAndContact">People and contact</div>
+      <div class="fields">
+        <div class="field"><label for="employee" data-i18n="employeeName">Employee name</label><input id="employee" name="employee" type="text" required autocomplete="off"><div class="subtext" data-i18n="employeeNameHint">Prefilled from your account. Click to edit.</div></div>
+        <div class="field"><label for="employeePhone" data-i18n="employeePhoneNumber">Employee phone number</label><input id="employeePhone" name="employeePhone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="customer" data-i18n="customerName">Customer name</label><input id="customer" name="customer" required></div>
+        <div class="field"><label for="phone" data-i18n="customerPhoneNumber">Customer phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="customerType" data-i18n="customerTypeLabel">Is this a returning or first-time customer?</label><select id="customerType" name="customerType"><option value="First time" data-i18n="firstTime">First time</option><option value="Returning" data-i18n="returning">Returning</option></select></div>
+      </div>
+
+      <div class="section-label" style="margin-top:22px" data-i18n="addressDetails">Address details</div>
+      <div class="fields">
+        <div class="field full">
+          <label for="addressType" data-i18n="addressType">Address type</label>
+          <select id="addressType" name="addressType" required>
+            <option value="" data-i18n="selectAddressType">Select address type</option>
+            <option value="house" data-i18n="house">House</option>
+            <option value="company" data-i18n="company">Company</option>
+            <option value="government" data-i18n="government">Government</option>
+            <option value="flat" data-i18n="flat">Flat</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fields address-fields" data-address-fields="building" hidden>
+        <div class="field"><label for="place" data-i18n="place">Place</label><input id="place" name="place" type="text"></div>
+        <div class="field"><label for="buildingNumber" data-i18n="buildingNumber">Building</label><input id="buildingNumber" name="buildingNumber" type="text"></div>
+        <div class="field"><label for="blockNumber"><span data-i18n="blockNumber">Block</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="blockNumber" name="blockNumber" type="text"></div>
+        <div class="field"><label for="roadNumber" data-i18n="roadNumber">Road</label><input id="roadNumber" name="roadNumber" type="text"></div>
+      </div>
+
+      <div class="fields address-fields" data-address-fields="company" hidden>
+        <div class="field"><label for="companyName" data-i18n="companyName">Company name</label><input id="companyName" name="companyName" type="text" autocomplete="organization"></div>
+        <div class="field"><label for="crNumber" data-i18n="crNumber">Commercial Registration (CR) number</label><input id="crNumber" name="crNumber" type="text"></div>
+        <div class="field"><label for="companyBuildingNumber" data-i18n="companyBuildingNumber">Company building no.</label><input id="companyBuildingNumber" name="companyBuildingNumber" type="text"></div>
+        <div class="field"><label for="companyBlockNumber" data-i18n="companyBlockNumber">Company block no.</label><input id="companyBlockNumber" name="companyBlockNumber" type="text"></div>
+        <div class="field"><label for="companyRoadNumber" data-i18n="companyRoadNumber">Company road no.</label><input id="companyRoadNumber" name="companyRoadNumber" type="text"></div>
+      </div>
+
+      <div class="fields address-fields" data-address-fields="government" hidden>
+        <div class="field"><label for="governmentDepartment" data-i18n="governmentDepartment">Government department</label><input id="governmentDepartment" name="governmentDepartment" type="text"></div>
+        <div class="field"><label for="governmentBuildingNumber" data-i18n="governmentBuildingNumber">Building number</label><input id="governmentBuildingNumber" name="governmentBuildingNumber" type="text"></div>
+        <div class="field"><label for="governmentBlockNumber" data-i18n="governmentBlockNumber">Block number</label><input id="governmentBlockNumber" name="governmentBlockNumber" type="text"></div>
+        <div class="field"><label for="governmentRoadNumber" data-i18n="governmentRoadNumber">Road number</label><input id="governmentRoadNumber" name="governmentRoadNumber" type="text"></div>
+      </div>
+
+      <div class="fields address-fields" data-address-fields="house" hidden>
+        <div class="field"><label for="houseNumber" data-i18n="houseNumber">House number</label><input id="houseNumber" name="houseNumber" type="text"></div>
+        <div class="field"><label for="houseRoadNumber" data-i18n="houseRoadNumber">Road number</label><input id="houseRoadNumber" name="houseRoadNumber" type="text"></div>
+        <div class="field"><label for="houseBlockNumber" data-i18n="houseBlockNumber">Block number</label><input id="houseBlockNumber" name="houseBlockNumber" type="text"></div>
+        <div class="field"><label for="houseArea" data-i18n="houseArea">Area</label><input id="houseArea" name="houseArea" type="text"></div>
+      </div>
+
+      <div class="fields address-fields" data-address-fields="flat" hidden>
+        <div class="field"><label for="flatBuildingNumber" data-i18n="buildingNumber">Building</label><input id="flatBuildingNumber" name="flatBuildingNumber" type="text"></div>
+        <div class="field"><label for="flatNumber" data-i18n="flatNumber">Flat number</label><input id="flatNumber" name="flatNumber" type="text"></div>
+        <div class="field"><label for="floor" data-i18n="floor">Floor</label><input id="floor" name="floor" type="text"></div>
+        <div class="field"><label for="flatBlockNumber" data-i18n="blockNumber">Block</label><input id="flatBlockNumber" name="flatBlockNumber" type="text"></div>
+        <div class="field"><label for="flatRoadNumber" data-i18n="roadNumber">Road</label><input id="flatRoadNumber" name="flatRoadNumber" type="text"></div>
+      </div>
+
+      <div class="section-label" style="margin-top:22px" data-i18n="eventDetails">Event details</div>
+      <div class="fields">
+        <div class="field"><label for="partyDate" data-i18n="partyDate">Party date</label><input id="partyDate" name="partyDate" type="date"></div>
+        <div class="field"><label for="visitDate" data-i18n="visitDate">Visit date</label><input id="visitDate" name="visitDate" type="date"></div>
+        <div class="field"><label for="partyType" data-i18n="partyType">Party type</label><input id="partyType" name="partyType" placeholder="Wedding, birthday..." data-i18n-placeholder="partyTypePlaceholder"></div>
+        <div class="field"><label for="partyDateAdditional" data-i18n="additionalPartyDate">Party date (additional)</label><input id="partyDateAdditional" name="partyDateAdditional" type="date"></div>
+        <div class="field"><label for="invitationCount"><span data-i18n="invitationCount">Number of invitations</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="invitationCount" name="invitationCount" type="number" min="0" step="1"></div>
+        <div class="field full"><label for="requirements" data-i18n="requirements">Requirements</label><textarea id="requirements" name="requirements" placeholder="Any special requests or notes..." data-i18n-placeholder="requirementsPlaceholder"></textarea></div>
+        <div class="field full"><label for="tent" data-i18n="tentDetails">Main tent / setup details</label><input id="tent" name="tent" placeholder="Size, sections, layout..." data-i18n-placeholder="tentPlaceholder"></div>
+        <div class="field"><label for="partyEndDate" data-i18n="partyEndDate">Event end date</label><input id="partyEndDate" name="partyEndDate" type="date"></div>
+        <div class="field"><label for="price" data-i18n="priceQuoted">Price quoted (BHD)</label><input id="price" name="price" type="number" min="0" step="0.001" placeholder="0.000"></div>
+        <div class="field"><label for="followUpDate" data-i18n="stillNotDoing">Still not doing (date)</label><input id="followUpDate" name="followUpDate" type="date"></div>
+        <div class="field"><label for="status" data-i18n="orderStatus">Order status</label><select id="status" name="status"><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option><option value="Draft" data-i18n="draft">Draft</option></select></div>
+      </div>
+      <div class="form-actions">
+        <button class="button secondary" id="cancelButton" type="button" data-i18n="close">Close</button>
+        <button class="button" type="submit" data-i18n="saveOrder">Save order</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="orderDetailsDialog" aria-labelledby="orderDetailsTitle">
+    <div class="form-head">
+      <div>
+        <h2 id="orderDetailsTitle" data-i18n="orderDetails">Order details</h2>
+        <p id="orderDetailsNote"></p>
+      </div>
+      <button class="close-button" id="closeOrderDetailsButton" type="button" aria-label="Close" data-i18n-aria-label="close">×</button>
+    </div>
+    <div class="order-details-body" id="orderDetailsContent"></div>
+    <div class="form-actions">
+      <button class="button secondary" id="dismissOrderDetailsButton" type="button" data-i18n="close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="reminderDialog" aria-labelledby="reminderDialogTitle">
+    <div class="form-head">
+      <div>
+        <h2 id="reminderDialogTitle" data-i18n="eventReminders">Event reminders</h2>
+        <p data-i18n="reminderDialogHint">Reminders are for events assigned to your account within the next two days.</p>
+      </div>
+      <button class="close-button" id="closeReminderDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">×</button>
+    </div>
+    <div class="reminder-dialog-body">
+      <div class="reminder-list" id="reminderList"></div>
+      <div class="reminder-actions">
+        <button class="button secondary" id="enableReminderAlertsButton" type="button" data-i18n="enableReminderAlerts">Enable reminder sound and browser notifications</button>
+        <button class="button" id="dismissReminderDialogButton" type="button" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      const STORAGE_KEY = "gather-event-orders-v1";
+      const LANGUAGE_KEY = "gather-language-v1";
+      const REMINDER_STORAGE_KEY = "gather-event-reminders-v1";
+      const SUPABASE_URL = "https://zvgbfqezqoxmbbwhwgzc.supabase.co"; // Supabase Project URL
+      const SUPABASE_ANON_KEY = "sb_publishable_bqQeRd3deZZhAXA6VVj5Fw_jARb2iuE"; // Supabase publishable key only; never use a secret key
+      const AUTH_REDIRECT_URL = "https://gather-event-orders.vercel.app/";
+      const cloudConfigured = SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20;
+      const translations = {
+        en: {
+          language: "Language", localStorageNote: "Orders are saved only on this device",
+          personalStorageNote: "Orders are shared with all employees",
+          cloudNotConfigured: "Secure sign-in is not configured yet. Ask the administrator to configure Supabase before using the app.",
+          companySignIn: "Staff sign in",
+          companySignInHelp: "Use your work email and password if you already have an account. New staff should create an account once, then sign in here.",
+          createAccountTitle: "Create your staff account",
+          createAccountHelp: "For first-time setup only. Enter your first and last name, work email, and a password with at least 8 characters. Already registered? Go back to sign in.",
+          resetPasswordTitle: "Reset your password",
+          resetPasswordHelp: "Choose a new password with at least 8 characters.",
+          firstName: "First name", lastName: "Last name",
+          emailAddress: "Email address", password: "Password", signIn: "Sign in",
+          createAccount: "Create an account", backToSignIn: "Already have an account? Sign in",
+          signingUp: "Creating account…",
+          signupNeedsEmailConfirmation: "Supabase still requires email confirmation. Ask the administrator to turn off Confirm email; staff can then sign in with the email and password they entered.",
+          signupsDisabled: "Account creation is disabled for this app. Ask the administrator to enable new sign-ups in Supabase Authentication settings.",
+          accountAlreadyExists: "This email already has an account. Sign in instead, or use Forgot password if you need to reset it.",
+          signupError: "Could not create your account. Check the email and password, or contact support.",
+          forgotPassword: "Forgot password?", resetEmailSent: "If this email is registered, a password-reset link has been sent.",
+          enterWorkEmail: "Enter your work email first.", showPassword: "Show", hidePassword: "Hide",
+          signingIn: "Signing in…", newPassword: "New password", confirmPassword: "Confirm password",
+          updatePassword: "Update password", passwordsDoNotMatch: "Passwords do not match.",
+          passwordUpdated: "Password updated. Please sign in.",
+          passwordResetError: "Could not request a reset email. Check Supabase SMTP and redirect URL settings.",
+          passwordResetRateLimited: "Supabase is temporarily limiting reset emails. Wait before trying again, or configure custom SMTP in Supabase.",
+          passwordResetNeedsHostedApp: "Password reset links cannot return to this local file. Publish the app to an HTTPS website and configure that URL in Supabase Authentication > URL Configuration, then request a new reset link.",
+          signOut: "Sign out", refreshOrders: "Refresh orders",
+          reminders: "Reminders", eventReminders: "Event reminders",
+          reminderDialogHint: "Enable alerts here for order notifications. Party reminders arrive 7 days and 2 days before assigned dates.",
+          enableReminderAlerts: "Enable order and reminder notifications",
+          reminderEventsEmpty: "No assigned party dates are coming up in the next 7 days.",
+          reminderTomorrow: "Party tomorrow",
+          reminderInTwoDays: "Party in 2 days",
+          reminderInOneWeek: "Party in 1 week",
+          reminderInDays: "Party in {days} days",
+          reminderToday: "Party is today",
+          partyReminderTitle: "Party coming up",
+          partyReminderMessage: "{customer}: {dateLabel} — {timing} ({date}).",
+          teamOrderNotificationTitle: "New team order",
+          teamOrderNotificationMessage: "{customer}: {event}",
+          reminderAlertsEnabled: "Sound, order, and reminder notifications are enabled.",
+          reminderPermissionDenied: "Sound is enabled, but browser notifications, including order alerts, are blocked. Check your browser settings.",
+          reminderNotificationsUnsupported: "This browser does not support system notifications. In-app alerts will still appear.",
+          reminderAudioUnavailable: "Could not enable reminder sound in this browser.",
+          liveOrderNotificationsUnavailable: "Live order notifications are unavailable. Ask the administrator to run supabase-setup.sql.",
+          reminderHistoryError: "Could not load saved reminder history. A reminder may appear again after reloading.",
+          reminderHistorySaveError: "Could not save reminder history. A reminder may repeat after reloading.",
+          reminderNotificationError: "Could not show a system notification. Keep the app open to see in-app alerts.",
+          loadingOrders: "Loading your orders…",
+          ordersRefreshed: "Your orders refreshed.",
+          autoSavedCloud: "Saved to your account.",
+          cloudClientUnavailable: "Could not load the secure sign-in service. Check your internet connection.",
+          cloudLoadError: "Could not load your orders. Check your connection and account permissions.",
+          startupOrdersError: "You signed in, but orders could not load. Ask the administrator to run supabase-setup.sql and check your account permissions.",
+          cloudSaveError: "Could not save your changes. Check your connection and try again.",
+          cloudDeleteError: "Could not delete your order.",
+          loginError: "Sign-in failed. Check your work email and password.",
+          eyebrow: "Good planning starts here", eventOrders: "Event orders",
+          subtitle: "Keep every customer, date, and event detail in one place.",
+          newOrder: "New order", orderSummary: "Order summary", allOrders: "All orders",
+          upcomingEvents: "Upcoming events", awaitingConfirmation: "Awaiting confirmation",
+          yourOrders: "Team orders", searchPlaceholder: "Search customer, phone, or event...",
+          searchOrders: "Search orders", filterByStatus: "Filter by status",
+          allStatuses: "All statuses", draft: "Draft", received: "Received", pending: "Pending",
+          confirmed: "Confirmed", completed: "Completed", print: "Print", optional: "(optional)",
+          newEventOrder: "New event order", editEventOrder: "Edit event order",
+          autoSaveHint: "Changes save automatically on this device.",
+          autoSaved: "Saved automatically on this device.", close: "Close",
+          peopleAndContact: "People and contact", employeeName: "Employee name",
+          employeeNameHint: "Prefilled from your account. Click to edit.",
+          employeePhoneNumber: "Employee phone number", customerPhoneNumber: "Customer phone number",
+          customerName: "Customer name",
+          customerTypeLabel: "Is this a returning or first-time customer?",
+          firstTime: "First time", returning: "Returning",
+          addressDetails: "Address details", addressType: "Address type",
+          selectAddressType: "Select address type", house: "House", company: "Company",
+          government: "Government",
+          governmentDepartment: "Government department", governmentBuildingNumber: "Building number",
+          governmentBlockNumber: "Block number", governmentRoadNumber: "Road number",
+          building: "Building", flat: "Flat", flatNumber: "Flat number", floor: "Floor",
+          place: "Place",
+          buildingNumber: "Building", roadNumber: "Road",
+          blockNumber: "Block",
+          companyDetails: "Company details",
+          companyName: "Company name", crNumber: "Commercial Registration (CR) number",
+          companyBuildingNumber: "Company building no.", companyBlockNumber: "Company block no.",
+          companyRoadNumber: "Company road no.", houseDetails: "House details",
+          houseNumber: "House number", houseRoadNumber: "Road number",
+          houseBlockNumber: "Block number", houseArea: "Area",
+          eventDetails: "Event details", partyDate: "Party date",
+          visitDate: "Visit date", partyType: "Party type", additionalPartyDate: "Party date (additional)",
+          partyTypePlaceholder: "Wedding, birthday...", invitationCount: "Number of invitations",
+          requirements: "Requirements", requirementsPlaceholder: "Any special requests or notes...",
+          tentDetails: "Main tent / setup details", tentPlaceholder: "Size, sections, layout...",
+          partyEndDate: "Event end date", priceQuoted: "Price quoted (BHD)",
+          stillNotDoing: "Still not doing (date)", orderStatus: "Order status",
+          cancel: "Cancel", saveOrder: "Save order", actions: "Actions", customer: "Customer",
+          event: "Event", partyDateColumn: "Party date", customerPhoneColumn: "Customer phone",
+          noOrders: "No orders yet", addFirstOrder: "Add your first order to get started.",
+          noMatches: "No matching orders", tryAnotherSearch: "Try another search or status filter.",
+          edit: "Edit", delete: "Delete", deleteOrder: "Delete the order for {name}? This cannot be undone.",
+          loadError: "Couldn't load saved orders. Check browser storage.",
+          saveError: "Couldn't save. Your browser storage may be full or disabled.",
+          orderUpdated: "Order updated", orderSaved: "Order saved", orderDeleted: "Order deleted",
+          viewDetails: "View details", orderDetails: "Order details",
+          ownOrderViewHint: "Use Edit in the orders list to change your order.",
+          sharedOrderViewHint: "Read-only. Only the order owner can edit or delete it.",
+          noOrderDetails: "No order details were entered.",
+          viewOnly: "View only", businessAnalytics: "Business analytics", quotedRevenue: "Quoted revenue",
+          confirmedRevenue: "Confirmed: {amount}", thisMonth: "Events this month",
+          customerMix: "{returning} returning · {firstTime} first-time",
+          statusBreakdown: "Status breakdown"
+        },
+        ar: {
+          language: "اللغة", localStorageNote: "تُحفظ الطلبات على هذا الجهاز فقط",
+          personalStorageNote: "الطلبات مشتركة بين جميع الموظفين",
+          cloudNotConfigured: "لم يتم إعداد تسجيل الدخول الآمن بعد. اطلب من المسؤول إعداد Supabase قبل استخدام التطبيق.",
+          companySignIn: "تسجيل دخول الموظفين",
+          companySignInHelp: "إذا كان لديك حساب، سجّل الدخول ببريد العمل وكلمة المرور. ينشئ الموظفون الجدد حسابًا مرة واحدة ثم يسجّلون الدخول من هنا.",
+          createAccountTitle: "إنشاء حساب الموظف",
+          createAccountHelp: "لإنشاء الحساب لأول مرة فقط. أدخل اسمك الأول واسم العائلة وبريد العمل واختر كلمة مرور من 8 أحرف على الأقل. إذا كان لديك حساب بالفعل، ارجع إلى تسجيل الدخول.",
+          resetPasswordTitle: "إعادة تعيين كلمة المرور",
+          resetPasswordHelp: "اختر كلمة مرور جديدة من 8 أحرف على الأقل.",
+          firstName: "الاسم الأول", lastName: "اسم العائلة",
+          emailAddress: "البريد الإلكتروني", password: "كلمة المرور", signIn: "تسجيل الدخول",
+          createAccount: "إنشاء حساب", backToSignIn: "لديك حساب بالفعل؟ سجّل الدخول",
+          signingUp: "جارٍ إنشاء الحساب…",
+          signupNeedsEmailConfirmation: "لا يزال Supabase يطلب تأكيد البريد الإلكتروني. اطلب من المسؤول إيقاف خيار تأكيد البريد الإلكتروني حتى يتمكن الموظفون من تسجيل الدخول بالبريد وكلمة المرور اللذين أدخلوهما.",
+          signupsDisabled: "إنشاء الحسابات معطّل في هذا التطبيق. اطلب من المسؤول تفعيل التسجيلات الجديدة في إعدادات المصادقة في Supabase.",
+          accountAlreadyExists: "يوجد حساب مسجل بهذا البريد الإلكتروني. سجّل الدخول، أو استخدم «نسيت كلمة المرور؟» لإعادة تعيينها.",
+          signupError: "تعذّر إنشاء الحساب. تحقق من البريد وكلمة المرور أو تواصل مع الدعم.",
+          forgotPassword: "نسيت كلمة المرور؟", resetEmailSent: "إذا كان البريد مسجلًا، فقد أرسلنا رابط إعادة تعيين كلمة المرور.",
+          enterWorkEmail: "أدخل بريد العمل أولًا.", showPassword: "إظهار", hidePassword: "إخفاء",
+          signingIn: "جارٍ تسجيل الدخول…", newPassword: "كلمة المرور الجديدة", confirmPassword: "تأكيد كلمة المرور",
+          updatePassword: "تحديث كلمة المرور", passwordsDoNotMatch: "كلمتا المرور غير متطابقتين.",
+          passwordUpdated: "تم تحديث كلمة المرور. يرجى تسجيل الدخول.",
+          passwordResetError: "تعذّر طلب رسالة إعادة تعيين كلمة المرور. تحقق من إعدادات SMTP وعنوان إعادة التوجيه في Supabase.",
+          passwordResetRateLimited: "قيّدت Supabase إرسال رسائل إعادة التعيين مؤقتًا. انتظر قبل المحاولة مجددًا أو أعد إعداد SMTP مخصص.",
+          passwordResetNeedsHostedApp: "لا يمكن لرابط إعادة تعيين كلمة المرور العودة إلى هذا الملف المحلي. انشر التطبيق على موقع HTTPS وأضف عنوانه في إعدادات Authentication > URL Configuration في Supabase، ثم اطلب رابطًا جديدًا.",
+          signOut: "تسجيل الخروج", refreshOrders: "تحديث الطلبات",
+          reminders: "التذكيرات", eventReminders: "تذكيرات المناسبات",
+          reminderDialogHint: "فعّل الإشعارات هنا لتصلك تنبيهات الطلبات. ستصلك تذكيرات المناسبات قبل 7 أيام وقبل يومين من التواريخ المسندة إليك.",
+          enableReminderAlerts: "تفعيل إشعارات الطلبات والتذكيرات",
+          reminderEventsEmpty: "لا توجد تواريخ مناسبات مسندة إليك خلال الأيام السبعة القادمة.",
+          reminderTomorrow: "المناسبة غدًا",
+          reminderInTwoDays: "المناسبة بعد يومين",
+          reminderInOneWeek: "المناسبة بعد أسبوع",
+          reminderInDays: "المناسبة بعد {days} أيام",
+          reminderToday: "المناسبة اليوم",
+          partyReminderTitle: "مناسبة قريبة",
+          partyReminderMessage: "{customer}: {dateLabel} — {timing} ({date}).",
+          teamOrderNotificationTitle: "طلب جديد للفريق",
+          teamOrderNotificationMessage: "{customer}: {event}",
+          reminderAlertsEnabled: "تم تفعيل الصوت وإشعارات الطلبات والتذكيرات.",
+          reminderPermissionDenied: "تم تفعيل الصوت، لكن إشعارات المتصفح، بما فيها إشعارات الطلبات، محظورة. تحقق من إعدادات المتصفح.",
+          reminderNotificationsUnsupported: "هذا المتصفح لا يدعم إشعارات النظام. ستظل التنبيهات داخل التطبيق ظاهرة.",
+          reminderAudioUnavailable: "تعذّر تفعيل صوت التذكير في هذا المتصفح.",
+          liveOrderNotificationsUnavailable: "إشعارات الطلبات المباشرة غير متاحة. اطلب من المسؤول تشغيل supabase-setup.sql.",
+          reminderHistoryError: "تعذّر تحميل سجل التذكيرات المحفوظ. قد يظهر التذكير مجددًا بعد إعادة تحميل الصفحة.",
+          reminderHistorySaveError: "تعذّر حفظ سجل التذكيرات. قد يتكرر التذكير بعد إعادة تحميل الصفحة.",
+          reminderNotificationError: "تعذّر عرض إشعار النظام. أبقِ التطبيق مفتوحًا لرؤية التنبيهات داخله.",
+          loadingOrders: "جارٍ تحميل طلباتك…",
+          ordersRefreshed: "تم تحديث طلباتك.",
+          autoSavedCloud: "تم الحفظ في حسابك.",
+          cloudClientUnavailable: "تعذّر تحميل خدمة تسجيل الدخول الآمن. تحقق من اتصال الإنترنت.",
+          cloudLoadError: "تعذّر تحميل طلباتك. تحقق من الاتصال وأذونات حسابك.",
+          startupOrdersError: "تم تسجيل الدخول، لكن تعذّر تحميل الطلبات. اطلب من المسؤول تشغيل supabase-setup.sql والتحقق من أذونات حسابك.",
+          cloudSaveError: "تعذّر حفظ التغييرات. تحقق من الاتصال وحاول مجددًا.",
+          cloudDeleteError: "تعذّر حذف طلبك.",
+          loginError: "فشل تسجيل الدخول. تحقق من بريد العمل وكلمة المرور.",
+          eyebrow: "التخطيط الجيد يبدأ من هنا", eventOrders: "طلبات المناسبات",
+          subtitle: "احتفظ ببيانات العملاء والتواريخ وتفاصيل المناسبات في مكان واحد.",
+          newOrder: "طلب جديد", orderSummary: "ملخص الطلبات", allOrders: "جميع الطلبات",
+          upcomingEvents: "المناسبات القادمة", awaitingConfirmation: "بانتظار التأكيد",
+          yourOrders: "طلبات الفريق", searchPlaceholder: "ابحث عن العميل أو الهاتف أو المناسبة...",
+          searchOrders: "البحث في الطلبات", filterByStatus: "تصفية حسب الحالة",
+          allStatuses: "جميع الحالات", draft: "مسودة", received: "مستلم", pending: "قيد الانتظار",
+          confirmed: "مؤكد", completed: "مكتمل", print: "طباعة", optional: "(اختياري)",
+          newEventOrder: "طلب مناسبة جديد", editEventOrder: "تعديل طلب المناسبة",
+          autoSaveHint: "تُحفظ التغييرات تلقائيًا على هذا الجهاز.",
+          autoSaved: "تم الحفظ تلقائيًا على هذا الجهاز.", close: "إغلاق",
+          peopleAndContact: "بيانات الأشخاص والتواصل", employeeName: "اسم الموظف",
+          employeeNameHint: "تم ملؤه من حسابك. انقر لتعديله.",
+          employeePhoneNumber: "رقم هاتف الموظف", customerPhoneNumber: "رقم هاتف العميل",
+          customerName: "اسم العميل",
+          customerTypeLabel: "هل العميل جديد أم عميل سابق؟",
+          firstTime: "عميل لأول مرة", returning: "عميل سابق",
+          addressDetails: "تفاصيل العنوان", addressType: "نوع العنوان",
+          selectAddressType: "اختر نوع العنوان", house: "منزل", company: "شركة",
+          government: "جهة حكومية",
+          governmentDepartment: "الجهة الحكومية", governmentBuildingNumber: "رقم المبنى",
+          governmentBlockNumber: "رقم المجمع", governmentRoadNumber: "رقم الطريق",
+          building: "مبنى", flat: "شقة", flatNumber: "رقم الشقة", floor: "الطابق",
+          place: "المكان",
+          buildingNumber: "المبنى", roadNumber: "الطريق",
+          blockNumber: "المجمع",
+          companyDetails: "بيانات الشركة",
+          companyName: "اسم الشركة", crNumber: "رقم السجل التجاري",
+          companyBuildingNumber: "رقم مبنى الشركة", companyBlockNumber: "رقم مجمع الشركة",
+          companyRoadNumber: "رقم طريق الشركة", houseDetails: "تفاصيل المنزل",
+          houseNumber: "رقم المنزل", houseRoadNumber: "رقم الطريق",
+          houseBlockNumber: "رقم المجمع", houseArea: "المنطقة",
+          eventDetails: "تفاصيل المناسبة", partyDate: "تاريخ المناسبة",
+          visitDate: "تاريخ الزيارة", partyType: "نوع المناسبة", additionalPartyDate: "تاريخ المناسبة (إضافي)",
+          partyTypePlaceholder: "زفاف، عيد ميلاد...", invitationCount: "عدد الدعوات",
+          requirements: "المتطلبات", requirementsPlaceholder: "طلبات خاصة أو ملاحظات...",
+          tentDetails: "الخيمة الرئيسية / تفاصيل التجهيز", tentPlaceholder: "الحجم، الأقسام، الترتيب...",
+          partyEndDate: "تاريخ انتهاء المناسبة", priceQuoted: "السعر بالدينار البحريني (BHD)",
+          stillNotDoing: "لم يتم بعد (التاريخ)", orderStatus: "حالة الطلب",
+          cancel: "إلغاء", saveOrder: "حفظ الطلب", actions: "الإجراءات", customer: "العميل",
+          event: "المناسبة", partyDateColumn: "تاريخ المناسبة", customerPhoneColumn: "هاتف العميل",
+          noOrders: "لا توجد طلبات بعد", addFirstOrder: "أضف أول طلب للبدء.",
+          noMatches: "لا توجد طلبات مطابقة", tryAnotherSearch: "جرّب البحث أو التصفية بحالة أخرى.",
+          edit: "تعديل", delete: "حذف", deleteOrder: "هل تريد حذف طلب {name}؟ لا يمكن التراجع عن ذلك.",
+          loadError: "تعذّر تحميل الطلبات المحفوظة. تحقق من مساحة تخزين المتصفح.",
+          saveError: "تعذّر الحفظ. قد تكون مساحة تخزين المتصفح ممتلئة أو غير مفعّلة.",
+          orderUpdated: "تم تحديث الطلب", orderSaved: "تم حفظ الطلب", orderDeleted: "تم حذف الطلب",
+          viewDetails: "عرض التفاصيل", orderDetails: "تفاصيل الطلب",
+          ownOrderViewHint: "استخدم زر «تعديل» في قائمة الطلبات لتعديل طلبك.",
+          sharedOrderViewHint: "للعرض فقط. يمكن لمالك الطلب تعديله أو حذفه.",
+          noOrderDetails: "لم يتم إدخال تفاصيل لهذا الطلب.",
+          viewOnly: "للعرض فقط", businessAnalytics: "تحليلات الأعمال", quotedRevenue: "قيمة العروض",
+          confirmedRevenue: "مؤكد: {amount}", thisMonth: "مناسبات هذا الشهر",
+          customerMix: "{returning} سابق · {firstTime} لأول مرة",
+          statusBreakdown: "توزيع الحالات"
+        }
+      };
+      const form = document.getElementById("orderForm");
+      const addressTypeSelect = document.getElementById("addressType");
+      const dialog = document.getElementById("orderDialog");
+      const list = document.getElementById("orderList");
+      const searchInput = document.getElementById("searchInput");
+      const statusFilter = document.getElementById("statusFilter");
+      const languageSelect = document.getElementById("languageSelect");
+      const loginLanguageSelect = document.getElementById("loginLanguageSelect");
+      const loginPanel = document.getElementById("loginPanel");
+      const appShell = document.getElementById("appShell");
+      const authTitle = document.getElementById("authTitle");
+      const authDescription = document.getElementById("authDescription");
+      const loginForm = document.getElementById("loginForm");
+      const signupForm = document.getElementById("signupForm");
+      const signupMessage = document.getElementById("signupMessage");
+      const showSignupButton = document.getElementById("showSignupButton");
+      const showLoginButton = document.getElementById("showLoginButton");
+      const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+      const signupForgotPasswordButton = document.getElementById("signupForgotPasswordButton");
+      const resetPasswordForm = document.getElementById("resetPasswordForm");
+      const resetPasswordMessage = document.getElementById("resetPasswordMessage");
+      const loginMessage = document.getElementById("loginMessage");
+      const loginEmail = document.getElementById("loginEmail");
+      const loginPassword = document.getElementById("loginPassword");
+      const loginSubmitButton = document.getElementById("loginSubmitButton");
+      const localStorageNote = document.getElementById("localStorageNote");
+      const cloudStorageNote = document.getElementById("cloudStorageNote");
+      const accountEmail = document.getElementById("accountEmail");
+      const logoutButton = document.getElementById("logoutButton");
+      const refreshOrdersButton = document.getElementById("refreshOrdersButton");
+      const reminderButton = document.getElementById("reminderButton");
+      const reminderCount = document.getElementById("reminderCount");
+      const reminderDialog = document.getElementById("reminderDialog");
+      const reminderList = document.getElementById("reminderList");
+      const enableReminderAlertsButton = document.getElementById("enableReminderAlertsButton");
+      let notifiedReminders = new Set();
+      const orderNotificationTimers = new Map();
+      let orderNotificationChannel = null;
+      let notificationServiceWorkerPromise = Promise.resolve(null);
+      let reminderSoundEnabled = false;
+      let reminderAudioContext = null;
+      let language = loadLanguage();
+      let orders = loadOrders();
+      let toastTimer;
+      let supabaseClient = null;
+      let cloudReady = false;
+      let cloudSaveTimer = null;
+      let currentUser = null;
+      let passwordRecoveryActive = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
+
+      function updateAddressFields() {
+        const addressType = addressTypeSelect.value;
+        const requiredFields = {
+          building: ["place", "buildingNumber", "roadNumber"],
+          company: ["companyName", "companyBuildingNumber", "companyRoadNumber"],
+          government: ["governmentDepartment", "governmentBuildingNumber"],
+          house: ["houseNumber", "houseRoadNumber"],
+          flat: ["flatBuildingNumber", "flatNumber"]
+        };
+        document.querySelectorAll("[data-address-fields]").forEach(section => {
+          const isActive = section.dataset.addressFields === addressType;
+          section.hidden = !isActive;
+          section.querySelectorAll("input, select, textarea").forEach(control => {
+            control.required = isActive && (requiredFields[addressType] || []).includes(control.name);
+          });
+        });
+      }
+
+      function getOrderAddressType(order) {
+        if (["house", "company", "government", "building", "flat"].includes(order.addressType)) return order.addressType;
+        if (order.governmentDepartment || order.governmentBuildingNumber || order.governmentRoadNumber) return "government";
+        if (order.companyName || order.companyBuildingNumber || order.companyRoadNumber) return "company";
+        if (order.houseNumber || order.houseRoadNumber || order.houseArea) return "house";
+        if (order.flatNumber || order.floor) return "flat";
+        if (order.place || order.buildingNumber || order.roadNumber) return "building";
+        return "";
+      }
+
+      function loadOrders() {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          const parsed = stored ? JSON.parse(stored) : [];
+          if (!Array.isArray(parsed)) throw new TypeError("Saved orders must be an array.");
+          return parsed;
+        } catch (error) {
+          console.error("Could not load saved orders:", error);
+          return [];
+        }
+      }
+
+      function t(key) {
+        return translations[language][key] || translations.en[key] || key;
+      }
+
+      function setAuthView(titleKey, descriptionKey) {
+        authTitle.dataset.i18n = titleKey;
+        authDescription.dataset.i18n = descriptionKey;
+        authTitle.textContent = t(titleKey);
+        authDescription.textContent = t(descriptionKey);
+      }
+
+      function loadLanguage() {
+        try {
+          return localStorage.getItem(LANGUAGE_KEY) === "ar" ? "ar" : "en";
+        } catch (error) {
+          console.error("Could not load language preference:", error);
+          return "en";
+        }
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+        languageSelect.value = language;
+        loginLanguageSelect.value = language;
+        document.querySelectorAll("[data-i18n]").forEach(element => {
+          const key = element.dataset.i18n;
+          if (translations[language][key]) element.textContent = t(key);
+        });
+        document.querySelectorAll("[data-password-target]").forEach(button => {
+          const input = document.getElementById(button.dataset.passwordTarget);
+          const key = input.type === "password" ? "showPassword" : "hidePassword";
+          button.textContent = t(key);
+          button.setAttribute("aria-label", t(key));
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+          element.placeholder = t(element.dataset.i18nPlaceholder);
+        });
+        document.querySelectorAll("[data-i18n-aria-label]").forEach(element => {
+          element.setAttribute("aria-label", t(element.dataset.i18nAriaLabel));
+        });
+        render();
+      }
+
+      function saveOrders(sync = true) {
+        if (!cloudConfigured || !cloudReady || !currentUser) {
+          console.error("Cannot save orders without an authenticated company account.");
+          showToast(cloudConfigured ? t("cloudSaveError") : t("cloudNotConfigured"));
+          return false;
+        }
+        if (sync) queueCloudSave();
+        return true;
+      }
+
+      function queueCloudSave() {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(async () => {
+          cloudSaveTimer = null;
+          await pushCloudOrders();
+        }, 700);
+      }
+
+      async function pushCloudOrders() {
+        if (!cloudReady || !currentUser || !orders.length) return true;
+        const records = orders.filter(order => order.ownerId === currentUser.id).map(order => ({
+          id: order.id,
+          owner_id: order.ownerId,
+          data: order,
+          updated_at: order.updatedAt || new Date().toISOString()
+        }));
+        if (!records.length) return true;
+        try {
+          const { error } = await supabaseClient.from("event_orders").upsert(records, { onConflict: "id" });
+          if (error) throw error;
+          return true;
+        } catch (error) {
+          console.error("Could not save employee orders:", error);
+          showToast(t("cloudSaveError"));
+          return false;
+        }
+      }
+
+      async function fetchCloudState() {
+        const requestUserId = currentUser && currentUser.id;
+        if (!requestUserId) throw new Error("Cannot load orders without an authenticated employee.");
+        const { data, error } = await supabaseClient
+          .from("event_orders")
+          .select("id, owner_id, data, updated_at")
+          .order("updated_at", { ascending: false });
+        if (error) throw error;
+        const deletedIds = new Set();
+        const remoteOrders = [];
+        for (const row of data || []) {
+          if (row.data && row.data._deleted) {
+            deletedIds.add(row.id);
+          } else {
+            remoteOrders.push({
+              ...row.data,
+              id: row.id,
+              ownerId: row.owner_id,
+              updatedAt: row.updated_at || row.data.updatedAt || ""
+            });
+          }
+        }
+        return { remoteOrders, deletedIds, requestUserId };
+      }
+
+      async function mergeCloudOrders({ remoteOrders, deletedIds, requestUserId }) {
+        if (!currentUser || currentUser.id !== requestUserId) return;
+        orders = remoteOrders.filter(order => !deletedIds.has(order.id));
+      }
+
+      async function loadEmployeeOrders() {
+        const loadingUserId = currentUser && currentUser.id;
+        if (!loadingUserId) throw new Error("Cannot load orders without an authenticated employee.");
+        cloudReady = false;
+        orders = [];
+        loginMessage.textContent = t("loadingOrders");
+        try {
+          await mergeCloudOrders(await fetchCloudState());
+          if (!currentUser || currentUser.id !== loadingUserId) return;
+          cloudReady = true;
+          startOrderNotifications();
+          loginPanel.hidden = true;
+          appShell.hidden = false;
+          localStorageNote.hidden = true;
+          cloudStorageNote.hidden = false;
+          document.getElementById("cloudSetupNotice").hidden = true;
+          accountEmail.textContent = currentUser.email || "";
+          accountEmail.hidden = false;
+          logoutButton.hidden = false;
+          refreshOrdersButton.hidden = false;
+          loginMessage.textContent = "";
+          loadReminderHistory();
+          render();
+          checkPartyReminders();
+        } catch (error) {
+          console.error("Could not load employee orders:", error);
+          loginMessage.textContent = t("startupOrdersError");
+        }
+      }
+
+      async function refreshCloudOrders() {
+        if (cloudSaveTimer) {
+          clearTimeout(cloudSaveTimer);
+          cloudSaveTimer = null;
+          if (!(await pushCloudOrders())) return;
+        }
+        try {
+          const cloudState = await fetchCloudState();
+          if (!currentUser || currentUser.id !== cloudState.requestUserId) return;
+          await mergeCloudOrders(cloudState);
+          render();
+          checkPartyReminders();
+          showToast(t("ordersRefreshed"));
+        } catch (error) {
+          console.error("Could not refresh employee orders:", error);
+          showToast(t("cloudLoadError"));
+        }
+      }
+
+      function stopOrderNotifications() {
+        if (orderNotificationChannel && supabaseClient) {
+          supabaseClient.removeChannel(orderNotificationChannel);
+          orderNotificationChannel = null;
+        }
+        orderNotificationTimers.forEach(timer => clearTimeout(timer));
+        orderNotificationTimers.clear();
+      }
+
+      function startOrderNotifications() {
+        stopOrderNotifications();
+        if (!cloudReady || !currentUser || !supabaseClient) return;
+
+        orderNotificationChannel = supabaseClient
+          .channel(`event-orders:${currentUser.id}`)
+          .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "event_orders"
+          }, payload => {
+            if (payload.eventType === "DELETE") {
+              const deletedId = payload.old && payload.old.id;
+              if (deletedId) {
+                orders = orders.filter(order => order.id !== deletedId);
+                render();
+              }
+              return;
+            }
+
+            const row = payload.new;
+            if (!row || !row.id || !row.data) return;
+            if (row.data._deleted) {
+              orders = orders.filter(order => order.id !== row.id);
+              render();
+              return;
+            }
+            if (!currentUser) return;
+
+            const order = {
+              ...row.data,
+              id: row.id,
+              ownerId: row.owner_id,
+              updatedAt: row.updated_at || row.data.updatedAt || ""
+            };
+            const localOrder = orders.find(existing => existing.id === order.id);
+            if (order.ownerId === currentUser.id && localOrder && localOrder.updatedAt === order.updatedAt) return;
+            orders = orders.filter(existing => existing.id !== order.id);
+            orders.push(order);
+            render();
+
+            const existingTimer = orderNotificationTimers.get(order.id);
+            if (existingTimer) clearTimeout(existingTimer);
+            const timer = setTimeout(() => {
+              orderNotificationTimers.delete(order.id);
+              if (!currentUser) return;
+
+              const message = t("teamOrderNotificationMessage")
+                .replace("{customer}", order.customer || t("customer"))
+                .replace("{event}", order.partyType || t("event"));
+              showToast(message);
+              showSystemNotification(
+                t("teamOrderNotificationTitle"),
+                message,
+                `order-${order.id}-${order.updatedAt}`
+              );
+            }, 900);
+            orderNotificationTimers.set(order.id, timer);
+          })
+          .subscribe(status => {
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              console.error("Could not subscribe to live employee order changes:", status);
+              showToast(t("liveOrderNotificationsUnavailable"));
+            }
+          });
+      }
+
+      async function initializeCloud() {
+        loginPanel.hidden = false;
+        appShell.hidden = true;
+        document.getElementById("cloudSetupNotice").hidden = true;
+        if (!window.supabase || !window.supabase.createClient) {
+          loginMessage.textContent = t("cloudClientUnavailable");
+          return;
+        }
+
+        try {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          loginSubmitButton.disabled = false;
+          const showPasswordRecoveryForm = () => {
+            loginPanel.hidden = false;
+            appShell.hidden = true;
+            loginForm.hidden = true;
+            signupForm.hidden = true;
+            resetPasswordForm.hidden = false;
+            setAuthView("resetPasswordTitle", "resetPasswordHelp");
+            resetPasswordMessage.textContent = "";
+          };
+          if (passwordRecoveryActive) showPasswordRecoveryForm();
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === "PASSWORD_RECOVERY") {
+              passwordRecoveryActive = true;
+              showPasswordRecoveryForm();
+              return;
+            }
+            if (event === "SIGNED_OUT" || !session) {
+              stopOrderNotifications();
+              cloudReady = false;
+              clearTimeout(cloudSaveTimer);
+              cloudSaveTimer = null;
+              currentUser = null;
+              orders = [];
+              loginPanel.hidden = false;
+              appShell.hidden = true;
+              loginPassword.value = "";
+            } else if (!passwordRecoveryActive && currentUser && currentUser.id !== session.user.id) {
+              stopOrderNotifications();
+              cloudReady = false;
+              clearTimeout(cloudSaveTimer);
+              cloudSaveTimer = null;
+              currentUser = session.user;
+              orders = [];
+              loginPanel.hidden = false;
+              appShell.hidden = true;
+              window.setTimeout(() => {
+                if (currentUser && currentUser.id === session.user.id) loadEmployeeOrders();
+              }, 0);
+            }
+          });
+
+          const { data, error } = await supabaseClient.auth.getSession();
+          if (error) throw error;
+          if (passwordRecoveryActive) return;
+          if (data.session) {
+            currentUser = data.session.user;
+            await loadEmployeeOrders();
+          }
+        } catch (error) {
+          console.error("Could not initialize employee sign-in:", error);
+          loginMessage.textContent = t("cloudLoadError");
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value || "").replace(/[&<>"']/g, character => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[character]));
+      }
+
+      function formatDate(value) {
+        if (!value) return "—";
+        const date = new Date(value + "T00:00:00");
+        return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString(language === "ar" ? "ar" : "en", { day: "numeric", month: "short", year: "numeric" });
+      }
+
+      function getDaysUntilParty(value) {
+        const parts = String(value || "").split("-").map(Number);
+        if (parts.length !== 3 || parts.some(part => !Number.isInteger(part))) return null;
+        const [year, month, day] = parts;
+        const target = new Date(0);
+        target.setUTCFullYear(year, month - 1, day);
+        target.setUTCHours(0, 0, 0, 0);
+        if (target.getUTCFullYear() !== year || target.getUTCMonth() !== month - 1 || target.getUTCDate() !== day) return null;
+        const now = new Date();
+        const today = new Date(0);
+        today.setUTCFullYear(now.getFullYear(), now.getMonth(), now.getDate());
+        today.setUTCHours(0, 0, 0, 0);
+        return Math.round((target.getTime() - today.getTime()) / 86400000);
+      }
+
+      function getAssignedUpcomingEvents() {
+        const employeeName = getEmployeeName().trim().replace(/\s+/g, " ").toLowerCase();
+        if (!employeeName) return [];
+        return orders.flatMap(order => {
+          if (
+            String(order.employee || "").trim().replace(/\s+/g, " ").toLowerCase() !== employeeName ||
+            String(order.status || "").toLowerCase() === "completed"
+          ) return [];
+          const seenDates = new Set();
+          return ["partyDate", "partyDateAdditional"]
+            .map(dateField => ({ order, dateField, date: order[dateField], daysUntil: getDaysUntilParty(order[dateField]) }))
+            .filter(({ date, daysUntil }) => {
+              if (!date || daysUntil === null || daysUntil < 0 || daysUntil > 7 || seenDates.has(date)) return false;
+              seenDates.add(date);
+              return true;
+            });
+        }).sort((a, b) => a.daysUntil - b.daysUntil);
+      }
+
+      function loadReminderHistory() {
+        notifiedReminders = new Set();
+        if (!currentUser) return;
+        try {
+          const saved = localStorage.getItem(`${REMINDER_STORAGE_KEY}:${currentUser.id}`);
+          const parsed = saved ? JSON.parse(saved) : [];
+          if (!Array.isArray(parsed)) throw new TypeError("Saved reminder history must be an array.");
+          notifiedReminders = new Set(parsed.filter(value => typeof value === "string"));
+        } catch (error) {
+          console.error("Could not load saved reminder history:", error);
+          showToast(t("reminderHistoryError"));
+        }
+      }
+
+      function renderReminderButton() {
+        const upcoming = getAssignedUpcomingEvents();
+        reminderCount.textContent = String(upcoming.length);
+        reminderCount.hidden = upcoming.length === 0;
+        const label = `${t("eventReminders")}${upcoming.length ? ` (${upcoming.length})` : ""}`;
+        reminderButton.setAttribute("aria-label", label);
+      }
+
+      function renderReminderList() {
+        const upcoming = getAssignedUpcomingEvents();
+        renderReminderButton();
+        if (!upcoming.length) {
+          reminderList.innerHTML = `<div class="empty">${t("reminderEventsEmpty")}</div>`;
+          return;
+        }
+        reminderList.innerHTML = upcoming.map(({ order, dateField, date, daysUntil }) => {
+          const timing = t(daysUntil === 0 ? "reminderToday"
+            : daysUntil === 1 ? "reminderTomorrow"
+              : daysUntil === 7 ? "reminderInOneWeek"
+                : daysUntil === 2 ? "reminderInTwoDays" : "reminderInDays")
+            .replace("{days}", String(daysUntil));
+          return `<div class="reminder-item"><strong>${escapeHtml(order.customer || t("customer"))}</strong><div class="subtext">${escapeHtml(order.partyType || t("event"))} · ${escapeHtml(t(dateField === "partyDate" ? "partyDate" : "additionalPartyDate"))} · ${escapeHtml(formatDate(date))} · ${escapeHtml(timing)}</div></div>`;
+        }).join("");
+      }
+
+      function playReminderSound() {
+        if (!reminderSoundEnabled || !reminderAudioContext || reminderAudioContext.state !== "running") return;
+        const now = reminderAudioContext.currentTime;
+        [880, 1174].forEach((frequency, index) => {
+          const start = now + index * 0.16;
+          const oscillator = reminderAudioContext.createOscillator();
+          const gain = reminderAudioContext.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.8, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+          oscillator.connect(gain);
+          gain.connect(reminderAudioContext.destination);
+          oscillator.start(start);
+          oscillator.stop(start + 0.3);
+        });
+      }
+
+      function checkPartyReminders() {
+        if (!cloudReady || !currentUser) return;
+        const upcoming = getAssignedUpcomingEvents();
+        renderReminderButton();
+        for (const { order, dateField, date, daysUntil } of upcoming) {
+          if (daysUntil !== 7 && daysUntil !== 2) continue;
+          const key = `${order.id}:${dateField}:${date}:${daysUntil}`;
+          if (notifiedReminders.has(key)) continue;
+          notifiedReminders.add(key);
+          try {
+            localStorage.setItem(`${REMINDER_STORAGE_KEY}:${currentUser.id}`, JSON.stringify([...notifiedReminders]));
+          } catch (error) {
+            console.error("Could not save reminder history:", error);
+            showToast(t("reminderHistorySaveError"));
+          }
+          const message = t("partyReminderMessage")
+            .replace("{customer}", order.customer || t("customer"))
+            .replace("{dateLabel}", t(dateField === "partyDate" ? "partyDate" : "additionalPartyDate"))
+            .replace("{timing}", t(daysUntil === 7 ? "reminderInOneWeek" : "reminderInTwoDays"))
+            .replace("{date}", formatDate(date));
+          showToast(message);
+          playReminderSound();
+          showSystemNotification(t("partyReminderTitle"), message, key);
+        }
+      }
+
+      async function enableReminderAlerts() {
+        const supportsNotifications = "Notification" in window;
+        let permissionRequest = Promise.resolve("denied");
+        if (supportsNotifications) {
+          try {
+            permissionRequest = Notification.permission === "default"
+              ? Notification.requestPermission()
+              : Promise.resolve(Notification.permission);
+          } catch (error) {
+            console.error("Could not request browser notifications:", error);
+          }
+        }
+
+        reminderSoundEnabled = true;
+        try {
+          const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextConstructor) throw new Error("Web Audio is not supported.");
+          if (!reminderAudioContext) reminderAudioContext = new AudioContextConstructor();
+          await reminderAudioContext.resume();
+          playReminderSound();
+        } catch (error) {
+          console.error("Could not enable reminder sound:", error);
+          showToast(t("reminderAudioUnavailable"));
+        }
+
+        if (!supportsNotifications) {
+          showToast(t("reminderNotificationsUnsupported"));
+          return;
+        }
+        try {
+          const permission = await permissionRequest;
+          showToast(permission === "granted" ? t("reminderAlertsEnabled") : t("reminderPermissionDenied"));
+        } catch (error) {
+          console.error("Could not enable browser notifications:", error);
+          showToast(t("reminderPermissionDenied"));
+        }
+      }
+
+      function render() {
+        renderReminderButton();
+        const term = searchInput.value.trim().toLowerCase();
+        const status = statusFilter.value;
+        const visible = orders.filter(order => {
+          const haystack = [order.customer, order.phone, order.employeePhone, order.partyType, order.employee].join(" ").toLowerCase();
+          return (!term || haystack.includes(term)) && (!status || order.status === status);
+        }).sort((a, b) => (a.partyDate || "9999").localeCompare(b.partyDate || "9999"));
+
+        document.getElementById("allCount").textContent = orders.length;
+        document.getElementById("upcomingCount").textContent = orders.filter(order => order.partyDate && order.partyDate >= new Date().toISOString().slice(0, 10) && order.status !== "Completed").length;
+        document.getElementById("pendingCount").textContent = orders.filter(order => order.status === "Pending" || order.status === "Received").length;
+
+        const quotedRevenue = orders.reduce((sum, order) => sum + (Number.parseFloat(order.price) || 0), 0);
+        const confirmedRevenue = orders
+          .filter(order => order.status === "Confirmed" || order.status === "Completed")
+          .reduce((sum, order) => sum + (Number.parseFloat(order.price) || 0), 0);
+        const formatBhd = amount => `${amount.toFixed(3)} BHD`;
+        document.getElementById("quotedRevenue").textContent = formatBhd(quotedRevenue);
+        document.getElementById("confirmedRevenueDetail").textContent =
+          t("confirmedRevenue").replace("{amount}", formatBhd(confirmedRevenue));
+
+        const now = new Date();
+        const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const monthOrders = orders.filter(order => typeof order.partyDate === "string" && order.partyDate.startsWith(monthPrefix));
+        const returning = orders.filter(order => order.customerType === "Returning").length;
+        const firstTime = orders.filter(order => order.customerType !== "Returning").length;
+        document.getElementById("monthEventCount").textContent = monthOrders.length;
+        document.getElementById("customerMixDetail").textContent =
+          t("customerMix").replace("{returning}", returning).replace("{firstTime}", firstTime);
+
+        const statusKeys = ["Received", "Pending", "Confirmed", "Completed", "Draft"];
+        const maxStatusCount = Math.max(1, ...statusKeys.map(key => orders.filter(order => (order.status || "Received") === key).length));
+        document.getElementById("statusBars").innerHTML = statusKeys.map(key => {
+          const count = orders.filter(order => (order.status || "Received") === key).length;
+          const width = count ? Math.round((count / maxStatusCount) * 100) : 0;
+          return `<div class="status-row">
+            <span>${escapeHtml(t(key.toLowerCase()))}</span>
+            <div class="status-track"><div class="status-fill" style="width:${width}%"></div></div>
+            <span class="status-count">${count}</span>
+          </div>`;
+        }).join("");
+
+        if (!visible.length) {
+          const isEmpty = orders.length === 0;
+          list.innerHTML = `<div class="empty"><strong>${isEmpty ? t("noOrders") : t("noMatches")}</strong>${isEmpty ? t("addFirstOrder") : t("tryAnotherSearch")}</div>`;
+          return;
+        }
+
+        list.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>${t("customer")}</th><th>${t("employeeName")}</th><th>${t("event")}</th><th>${t("partyDateColumn")}</th><th>${t("customerPhoneColumn")}</th><th>${t("orderStatus")}</th><th>${t("actions")}</th></tr></thead>
+          <tbody>${visible.map(order => {
+            const badgeClass = String(order.status || "Received").toLowerCase();
+            const canManage = Boolean(currentUser && order.ownerId === currentUser.id);
+            return `<tr data-order-id="${escapeHtml(order.id)}">
+              <td data-label="${escapeHtml(t("customer"))}"><div class="customer">${escapeHtml(order.customer)}</div><div class="subtext">${escapeHtml(order.customerType === "First time" ? t("firstTime") : t("returning"))}</div></td>
+              <td data-label="${escapeHtml(t("employeeName"))}"><div class="customer">${escapeHtml(order.employee || "—")}</div><div class="subtext">${escapeHtml(order.employeePhone || "—")}</div></td>
+              <td data-label="${escapeHtml(t("event"))}">${escapeHtml(order.partyType || "—")}</td>
+              <td data-label="${escapeHtml(t("partyDateColumn"))}">${formatDate(order.partyDate)}</td>
+              <td data-label="${escapeHtml(t("customerPhoneColumn"))}">${escapeHtml(order.phone || "—")}</td>
+              <td data-label="${escapeHtml(t("orderStatus"))}"><span class="badge ${badgeClass}">${escapeHtml(t(String(order.status || "Received").toLowerCase()))}</span></td>
+              <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button>${canManage ? `<button class="icon-button" data-edit="${escapeHtml(order.id)}" type="button">${t("edit")}</button><button class="icon-button" data-delete="${escapeHtml(order.id)}" type="button" aria-label="${t("delete")} ${escapeHtml(order.customer)}">${t("delete")}</button>` : `<span class="subtext">${escapeHtml(t("viewOnly"))}</span>`}</div></td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table></div>`;
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+
+      function registerNotificationServiceWorker() {
+        if (!("serviceWorker" in navigator)) return;
+        notificationServiceWorkerPromise = navigator.serviceWorker
+          .register(new URL("service-worker.js", window.location.href))
+          .then(() => navigator.serviceWorker.ready)
+          .catch(error => {
+            console.error("Could not register the notification service worker:", error);
+            return null;
+          });
+      }
+
+      async function showSystemNotification(title, body, tag) {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        try {
+          const registration = await notificationServiceWorkerPromise;
+          if (registration) {
+            await registration.showNotification(title, { body, tag });
+          } else {
+            new Notification(title, { body, tag });
+          }
+        } catch (error) {
+          console.error("Could not show a system notification:", error);
+          showToast(t("reminderNotificationError"));
+        }
+      }
+
+      function changeLanguage(event) {
+        language = event.target.value;
+        try {
+          localStorage.setItem(LANGUAGE_KEY, language);
+        } catch (error) {
+          console.error("Could not save language preference:", error);
+          showToast(t("saveError"));
+        }
+        applyLanguage();
+      }
+
+      function getEmployeeName() {
+        const metadata = currentUser && currentUser.user_metadata;
+        if (!metadata) return "";
+        return [metadata.first_name, metadata.last_name]
+          .filter(name => typeof name === "string")
+          .map(name => name.trim())
+          .filter(Boolean)
+          .join(" ");
+      }
+
+      function openNewOrder() {
+        form.reset();
+        form.elements.id.value = "";
+        updateAddressFields();
+        const employeeInput = form.elements.employee;
+        employeeInput.disabled = false;
+        employeeInput.readOnly = false;
+        employeeInput.value = getEmployeeName();
+        form.dataset.isNew = "true";
+        document.getElementById("autosaveStatus").textContent = t("autoSaveHint");
+        document.getElementById("dialogTitle").dataset.i18n = "newEventOrder";
+        document.getElementById("dialogTitle").textContent = t("newEventOrder");
+        dialog.showModal();
+        employeeInput.focus();
+        employeeInput.select();
+      }
+
+      function editOrder(id) {
+        const order = orders.find(item => item.id === id);
+        if (!order || !currentUser || order.ownerId !== currentUser.id) return;
+        form.reset();
+        for (const [key, value] of Object.entries(order)) {
+          if (form.elements[key]) form.elements[key].value = value;
+        }
+        if (!order.place) form.elements.place.value = order.area || order.address || "";
+        addressTypeSelect.value = getOrderAddressType(order);
+        if (addressTypeSelect.value === "flat") {
+          form.elements.flatBuildingNumber.value = order.flatBuildingNumber || order.buildingNumber || "";
+          form.elements.flatBlockNumber.value = order.flatBlockNumber || order.blockNumber || "";
+          form.elements.flatRoadNumber.value = order.flatRoadNumber || order.roadNumber || "";
+        }
+        updateAddressFields();
+        form.dataset.isNew = "false";
+        document.getElementById("autosaveStatus").textContent = t("autoSaveHint");
+        document.getElementById("dialogTitle").dataset.i18n = "editEventOrder";
+        document.getElementById("dialogTitle").textContent = t("editEventOrder");
+        dialog.showModal();
+        form.elements.customer.focus();
+      }
+
+      function openOrderDetails(id) {
+        const order = orders.find(item => item.id === id);
+        if (!order || !currentUser) return;
+
+        const details = document.getElementById("orderDetailsContent");
+        const note = document.getElementById("orderDetailsNote");
+        const isOwner = order.ownerId === currentUser.id;
+        note.textContent = t(isOwner ? "ownOrderViewHint" : "sharedOrderViewHint");
+        details.textContent = "";
+
+        const sections = [
+          { title: "peopleAndContact", fields: ["employee", "employeePhone", "customer", "phone", "customerType"] },
+          {
+            title: "addressDetails",
+            fields: [
+              "addressType", "place", "buildingNumber", "blockNumber", "roadNumber",
+              "companyName", "crNumber", "companyBuildingNumber", "companyBlockNumber", "companyRoadNumber",
+              "governmentDepartment", "governmentBuildingNumber", "governmentBlockNumber", "governmentRoadNumber",
+              "houseNumber", "houseRoadNumber", "houseBlockNumber", "houseArea",
+              "flatBuildingNumber", "flatNumber", "floor", "flatBlockNumber", "flatRoadNumber"
+            ]
+          },
+          {
+            title: "eventDetails",
+            fields: [
+              "partyDate", "visitDate", "partyType", "partyDateAdditional", "invitationCount",
+              "requirements", "tent", "partyEndDate", "price", "followUpDate", "status"
+            ]
+          }
+        ];
+        let hasDetails = false;
+        sections.forEach(section => {
+          const rows = section.fields.map(name => {
+            const control = form.elements.namedItem(name);
+            const value = order[name];
+            if (!control || !control.labels || !control.labels.length || value == null || String(value).trim() === "") return null;
+
+            let displayValue = String(value);
+            if (control.tagName === "SELECT") {
+              const option = Array.from(control.options).find(item => item.value === displayValue);
+              displayValue = option ? option.textContent.trim() : t(displayValue);
+            } else if (control.type === "date") {
+              displayValue = formatDate(displayValue);
+            }
+
+            return { label: control.labels[0].textContent.trim(), value: displayValue };
+          }).filter(Boolean);
+          if (!rows.length) return;
+
+          hasDetails = true;
+          const sectionElement = document.createElement("section");
+          sectionElement.className = "order-details-section";
+          const heading = document.createElement("h3");
+          heading.textContent = t(section.title);
+          sectionElement.appendChild(heading);
+          const grid = document.createElement("div");
+          grid.className = "order-details-grid";
+          rows.forEach(row => {
+            const item = document.createElement("div");
+            item.className = "order-detail";
+            const label = document.createElement("span");
+            label.className = "order-detail-label";
+            label.textContent = row.label;
+            const value = document.createElement("div");
+            value.className = "order-detail-value";
+            value.textContent = row.value;
+            item.append(label, value);
+            grid.appendChild(item);
+          });
+          sectionElement.appendChild(grid);
+          details.appendChild(sectionElement);
+        });
+
+        if (!hasDetails) {
+          const empty = document.createElement("p");
+          empty.className = "order-details-empty";
+          empty.textContent = t("noOrderDetails");
+          details.appendChild(empty);
+        }
+        document.getElementById("orderDetailsDialog").showModal();
+      }
+
+      function autosaveForm() {
+        const values = Object.fromEntries(new FormData(form).entries());
+        const hasDetails = Object.entries(values).some(([key, value]) => key !== "id" && String(value).trim() !== "");
+        if (!hasDetails) return;
+
+        const id = values.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        values.id = id;
+        form.elements.id.value = id;
+        const existingIndex = orders.findIndex(order => order.id === id);
+        const previousOrder = existingIndex >= 0 ? orders[existingIndex] : null;
+        const order = {
+          ...values,
+          id,
+          ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
+          updatedAt: new Date().toISOString(),
+          status: form.dataset.isNew === "true" ? "Draft" : (values.status || "Draft")
+        };
+        if (existingIndex >= 0) orders[existingIndex] = order;
+        else orders.push(order);
+
+        if (!saveOrders()) {
+          if (existingIndex >= 0) orders[existingIndex] = previousOrder;
+          else orders.pop();
+          return;
+        }
+
+        render();
+        document.getElementById("autosaveStatus").textContent = t(cloudReady ? "autoSavedCloud" : "autoSaved");
+      }
+
+      document.getElementById("newOrderButton").addEventListener("click", openNewOrder);
+      document.getElementById("closeDialogButton").addEventListener("click", () => dialog.close());
+      document.getElementById("cancelButton").addEventListener("click", () => dialog.close());
+      const orderDetailsDialog = document.getElementById("orderDetailsDialog");
+      document.getElementById("closeOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
+      document.getElementById("dismissOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
+      function openReminderDialog() {
+        renderReminderList();
+        reminderDialog.showModal();
+      }
+      reminderButton.addEventListener("click", openReminderDialog);
+      document.getElementById("closeReminderDialogButton").addEventListener("click", () => reminderDialog.close());
+      document.getElementById("dismissReminderDialogButton").addEventListener("click", () => reminderDialog.close());
+      enableReminderAlertsButton.addEventListener("click", enableReminderAlerts);
+      document.getElementById("printButton").addEventListener("click", () => window.print());
+      searchInput.addEventListener("input", render);
+      statusFilter.addEventListener("change", render);
+      addressTypeSelect.addEventListener("change", updateAddressFields);
+      languageSelect.addEventListener("change", changeLanguage);
+      loginLanguageSelect.addEventListener("change", changeLanguage);
+      document.querySelectorAll("[data-password-target]").forEach(button => {
+        button.addEventListener("click", () => {
+          const input = document.getElementById(button.dataset.passwordTarget);
+          const show = input.type === "password";
+          input.type = show ? "text" : "password";
+          const key = show ? "hidePassword" : "showPassword";
+          button.textContent = t(key);
+          button.setAttribute("aria-label", t(key));
+        });
+      });
+      showSignupButton.addEventListener("click", () => {
+        document.getElementById("signupEmail").value = loginEmail.value.trim();
+        loginForm.hidden = true;
+        resetPasswordForm.hidden = true;
+        signupForm.hidden = false;
+        setAuthView("createAccountTitle", "createAccountHelp");
+        signupMessage.textContent = "";
+        loginMessage.textContent = "";
+      });
+      showLoginButton.addEventListener("click", () => {
+        loginEmail.value = document.getElementById("signupEmail").value.trim();
+        signupForm.hidden = true;
+        resetPasswordForm.hidden = true;
+        loginForm.hidden = false;
+        setAuthView("companySignIn", "companySignInHelp");
+        loginMessage.textContent = "";
+        signupMessage.textContent = "";
+      });
+      loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!supabaseClient) {
+          loginMessage.textContent = t(cloudConfigured ? "cloudClientUnavailable" : "cloudNotConfigured");
+          return;
+        }
+        loginSubmitButton.disabled = true;
+        loginSubmitButton.textContent = t("signingIn");
+        loginMessage.textContent = t("signingIn");
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: loginEmail.value.trim(),
+            password: loginPassword.value
+          });
+          if (error) throw error;
+          currentUser = data.user;
+          orders = [];
+          await loadEmployeeOrders();
+          if (cloudReady) loginPassword.value = "";
+        } catch (error) {
+          console.error("Company sign-in failed:", error);
+          loginMessage.textContent = t("loginError");
+        } finally {
+          loginSubmitButton.disabled = false;
+          loginSubmitButton.textContent = t("signIn");
+        }
+      });
+      signupForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const firstName = document.getElementById("signupFirstName").value.trim();
+        const lastName = document.getElementById("signupLastName").value.trim();
+        const email = document.getElementById("signupEmail").value.trim();
+        const password = document.getElementById("signupPassword").value;
+        const confirmPassword = document.getElementById("signupConfirmPassword").value;
+        if (password !== confirmPassword) {
+          signupMessage.textContent = t("passwordsDoNotMatch");
+          document.getElementById("signupConfirmPassword").focus();
+          return;
+        }
+        if (!supabaseClient) {
+          signupMessage.textContent = t(cloudConfigured ? "cloudClientUnavailable" : "cloudNotConfigured");
+          return;
+        }
+        const submitButton = document.getElementById("signupSubmitButton");
+        submitButton.disabled = true;
+        submitButton.textContent = t("signingUp");
+        signupMessage.textContent = t("signingUp");
+        try {
+          const redirectTo = AUTH_REDIRECT_URL;
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { first_name: firstName, last_name: lastName },
+              emailRedirectTo: redirectTo
+            }
+          });
+          if (error) throw error;
+          if (data.session && data.user) {
+            currentUser = data.user;
+            orders = [];
+            await loadEmployeeOrders();
+          } else {
+            signupMessage.textContent = t("signupNeedsEmailConfirmation");
+            signupForm.reset();
+          }
+        } catch (error) {
+          console.error("Account sign-up failed:", error);
+          const signupsDisabled = /signups not allowed/i.test(error.message || "");
+          const accountAlreadyExists = /already registered|already exists/i.test(error.message || "");
+          signupMessage.textContent = t(signupsDisabled ? "signupsDisabled" : accountAlreadyExists ? "accountAlreadyExists" : "signupError");
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = t("createAccount");
+        }
+      });
+      async function sendPasswordReset(emailInput, messageElement) {
+        const email = emailInput.value.trim();
+        if (!email) {
+          messageElement.textContent = t("enterWorkEmail");
+          emailInput.focus();
+          return;
+        }
+        if (window.location.protocol === "file:") {
+          messageElement.textContent = t("passwordResetNeedsHostedApp");
+          return;
+        }
+        if (!supabaseClient) {
+          messageElement.textContent = t(cloudConfigured ? "cloudClientUnavailable" : "cloudNotConfigured");
+          return;
+        }
+        messageElement.textContent = t("loadingOrders");
+        try {
+          const redirectTo = AUTH_REDIRECT_URL;
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+          if (error) throw error;
+          messageElement.textContent = t("resetEmailSent");
+        } catch (error) {
+          console.error("Password reset request failed:", error);
+          const isRateLimited = error.status === 429 || /rate limit/i.test(error.message || "");
+          messageElement.textContent = t(isRateLimited ? "passwordResetRateLimited" : "passwordResetError");
+        }
+      }
+      forgotPasswordButton.addEventListener("click", () => sendPasswordReset(loginEmail, loginMessage));
+      signupForgotPasswordButton.addEventListener("click", () => sendPasswordReset(
+        document.getElementById("signupEmail"),
+        signupMessage
+      ));
+      resetPasswordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const newPassword = document.getElementById("newPassword").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
+        if (newPassword !== confirmPassword) {
+          resetPasswordMessage.textContent = t("passwordsDoNotMatch");
+          return;
+        }
+        try {
+          const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+          if (error) throw error;
+          resetPasswordMessage.textContent = t("passwordUpdated");
+          resetPasswordForm.reset();
+          passwordRecoveryActive = false;
+          await supabaseClient.auth.signOut();
+          window.history.replaceState({}, document.title, AUTH_REDIRECT_URL);
+          loginForm.hidden = false;
+          resetPasswordForm.hidden = true;
+          setAuthView("companySignIn", "companySignInHelp");
+        } catch (error) {
+          console.error("Password update failed:", error);
+          resetPasswordMessage.textContent = t("passwordResetError");
+        }
+      });
+      logoutButton.addEventListener("click", async () => {
+        try {
+          const { error } = await supabaseClient.auth.signOut();
+          if (error) throw error;
+        } catch (error) {
+          console.error("Company sign-out failed:", error);
+          showToast(t("cloudLoadError"));
+        }
+      });
+      refreshOrdersButton.addEventListener("click", refreshCloudOrders);
+      form.addEventListener("input", autosaveForm);
+      form.addEventListener("change", autosaveForm);
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const values = Object.fromEntries(new FormData(form).entries());
+        if (values.status === "Draft") values.status = "Received";
+        const existingIndex = orders.findIndex(order => order.id === values.id);
+        const order = {
+          ...values,
+          id: values.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
+          updatedAt: new Date().toISOString()
+        };
+        if (existingIndex >= 0) orders[existingIndex] = order;
+        else orders.push(order);
+        if (!saveOrders()) return;
+        render();
+        dialog.close();
+        showToast(existingIndex >= 0 ? t("orderUpdated") : t("orderSaved"));
+        checkPartyReminders();
+      });
+
+      list.addEventListener("click", async event => {
+        const viewButton = event.target.closest("[data-view]");
+        const editButton = event.target.closest("[data-edit]");
+        const deleteButton = event.target.closest("[data-delete]");
+        if (viewButton) {
+          openOrderDetails(viewButton.dataset.view);
+          return;
+        }
+        if (editButton) {
+          editOrder(editButton.dataset.edit);
+          return;
+        }
+        if (deleteButton) {
+          const order = orders.find(item => item.id === deleteButton.dataset.delete);
+          if (!order || !currentUser || order.ownerId !== currentUser.id ||
+            !window.confirm(t("deleteOrder").replace("{name}", order.customer))) return;
+          const previous = orders;
+          orders = orders.filter(item => item.id !== order.id);
+          if (!saveOrders(false)) {
+            orders = previous;
+            return;
+          }
+          if (cloudReady) {
+            const deletedAt = new Date().toISOString();
+            try {
+              const { error } = await supabaseClient.from("event_orders").delete()
+                .eq("id", order.id)
+                .eq("owner_id", currentUser.id);
+              if (error) throw error;
+            } catch (error) {
+              console.error("Could not delete employee order:", error);
+              orders = previous;
+              saveOrders(false);
+              showToast(t("cloudDeleteError"));
+              return;
+            }
+          }
+          render();
+          showToast(t("orderDeleted"));
+          return;
+        }
+        const row = event.target.closest("tr[data-order-id]");
+        if (row) openOrderDetails(row.dataset.orderId);
+      });
+
+      applyLanguage();
+      registerNotificationServiceWorker();
+      window.setInterval(checkPartyReminders, 60000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkPartyReminders();
+      });
+      if (cloudConfigured) initializeCloud();
+      else {
+        loginPanel.hidden = false;
+        appShell.hidden = true;
+        loginSubmitButton.disabled = true;
+        loginMessage.textContent = t("cloudNotConfigured");
+      }
+    })();
+  </script>
+</body>
+</html>
