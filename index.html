@@ -352,7 +352,7 @@
     }
     @media print {
       body { background: white; }
-      body > :not(#orderDetailsDialog) { display: none !important; }
+      body:not(.print-order-list) > :not(#orderDetailsDialog) { display: none !important; }
       #orderDetailsDialog[open] {
         border: 0;
         display: block;
@@ -371,7 +371,40 @@
       #orderDetailsDialog .form-head { padding: 0 0 14px; }
       #orderDetailsDialog .order-details-head .close-button { display: none; }
       #orderDetailsDialog .order-details-body { padding: 0; }
+
+      body.print-order-list { page: order-list; }
+      body.print-order-list > #loginPanel,
+      body.print-order-list > #orderDialog,
+      body.print-order-list > #orderDetailsDialog,
+      body.print-order-list > #reminderDialog { display: none !important; }
+      body.print-order-list #appShell { display: block !important; }
+      body.print-order-list #appShell > .topbar,
+      body.print-order-list .cloud-notice,
+      body.print-order-list .stats,
+      body.print-order-list .analytics,
+      body.print-order-list .heading-row .button,
+      body.print-order-list .toolbar-actions,
+      body.print-order-list .row-actions,
+      body.print-order-list .translate-button,
+      body.print-order-list th:last-child,
+      body.print-order-list td:last-child { display: none !important; }
+      body.print-order-list main { margin: 0; max-width: none; padding: 0; }
+      body.print-order-list .heading-row { margin-bottom: 12px; }
+      body.print-order-list .panel { border: 0; border-radius: 0; box-shadow: none; }
+      body.print-order-list .toolbar { border-bottom: 1px solid #999; padding: 8px 0; }
+      body.print-order-list .table-wrap { overflow: visible; }
+      body.print-order-list table { display: table; font-size: 8pt; min-width: 0; table-layout: auto; width: 100%; }
+      body.print-order-list thead { display: table-header-group; }
+      body.print-order-list tbody { display: table-row-group; }
+      body.print-order-list tbody tr { background: white; display: table-row; margin: 0; padding: 0; break-inside: avoid; }
+      body.print-order-list th,
+      body.print-order-list td { border: 1px solid #bbb; display: table-cell; overflow-wrap: anywhere; padding: 5px 6px; vertical-align: top; }
+      body.print-order-list td::before { display: none; }
+      body.print-order-list .requirements-text { max-width: none; overflow: visible; text-overflow: clip; white-space: pre-wrap; word-break: break-word; }
+      body.print-order-list .requirements-cell { display: block; }
+      body.print-order-list .badge { background: white !important; border: 1px solid #777; color: black !important; }
     }
+    @page order-list { size: landscape; margin: 12mm; }
   </style>
 </head>
 <body>
@@ -2172,6 +2205,11 @@
       document.getElementById("closeOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
       document.getElementById("dismissOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
       document.getElementById("printOrderDetailsButton").addEventListener("click", () => window.print());
+      function printOrderList() {
+        document.body.classList.add("print-order-list");
+        window.addEventListener("afterprint", () => document.body.classList.remove("print-order-list"), { once: true });
+        window.print();
+      }
       function openReminderDialog() {
         renderReminderList();
         reminderDialog.showModal();
@@ -2180,7 +2218,7 @@
       document.getElementById("closeReminderDialogButton").addEventListener("click", () => reminderDialog.close());
       document.getElementById("dismissReminderDialogButton").addEventListener("click", () => reminderDialog.close());
       enableReminderAlertsButton.addEventListener("click", enableReminderAlerts);
-      document.getElementById("printButton").addEventListener("click", () => window.print());
+      document.getElementById("printButton").addEventListener("click", printOrderList);
       searchInput.addEventListener("input", render);
       statusFilter.addEventListener("change", render);
       addressTypeSelect.addEventListener("change", updateAddressFields);
