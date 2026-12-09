@@ -300,6 +300,16 @@
     .auth-card .button { width: 100%; }
     .auth-message { color: #a4493d !important; min-height: 1.5em; }
     .cloud-notice { background: #fff3df; border: 1px solid #f0dfc2; border-radius: 9px; color: #76551f; font-size: 13px; margin-bottom: 18px; padding: 11px 14px; }
+    .print-report { display: none; }
+    .report-summary-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin: 18px 0 24px; }
+    .report-summary-card { border: 1px solid var(--line); border-radius: 9px; padding: 12px; }
+    .report-summary-card strong { display: block; font-size: 20px; }
+    .report-summary-card span { color: var(--muted); font-size: 11px; }
+    .report-periods { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 26px; }
+    .report-period h2 { font-size: 14px; margin: 0 0 7px; }
+    .report-period table { min-width: 0; }
+    .report-period th, .report-period td { padding: 6px 8px; }
+    .report-details h2 { font-size: 16px; margin: 0 0 8px; }
 
     @media (max-width: 650px) {
       .topbar { align-items: stretch; flex-direction: column; gap: 12px; min-height: 64px; padding: 14px 17px; }
@@ -373,36 +383,24 @@
       #orderDetailsDialog .order-details-body { padding: 0; }
 
       body.print-order-list { page: order-list; }
-      body.print-order-list > #loginPanel,
-      body.print-order-list > #orderDialog,
-      body.print-order-list > #orderDetailsDialog,
-      body.print-order-list > #reminderDialog { display: none !important; }
+      body.print-order-list > :not(#appShell) { display: none !important; }
       body.print-order-list #appShell { display: block !important; }
       body.print-order-list #appShell > .topbar,
-      body.print-order-list .cloud-notice,
-      body.print-order-list .stats,
-      body.print-order-list .analytics,
-      body.print-order-list .heading-row .button,
-      body.print-order-list .toolbar-actions,
-      body.print-order-list .row-actions,
-      body.print-order-list .translate-button,
-      body.print-order-list th:last-child,
-      body.print-order-list td:last-child { display: none !important; }
-      body.print-order-list main { margin: 0; max-width: none; padding: 0; }
-      body.print-order-list .heading-row { margin-bottom: 12px; }
-      body.print-order-list .panel { border: 0; border-radius: 0; box-shadow: none; }
-      body.print-order-list .toolbar { border-bottom: 1px solid #999; padding: 8px 0; }
-      body.print-order-list .table-wrap { overflow: visible; }
-      body.print-order-list table { display: table; font-size: 8pt; min-width: 0; table-layout: auto; width: 100%; }
-      body.print-order-list thead { display: table-header-group; }
-      body.print-order-list tbody { display: table-row-group; }
-      body.print-order-list tbody tr { background: white; display: table-row; margin: 0; padding: 0; break-inside: avoid; }
-      body.print-order-list th,
-      body.print-order-list td { border: 1px solid #bbb; display: table-cell; overflow-wrap: anywhere; padding: 5px 6px; vertical-align: top; }
-      body.print-order-list td::before { display: none; }
-      body.print-order-list .requirements-text { max-width: none; overflow: visible; text-overflow: clip; white-space: pre-wrap; word-break: break-word; }
-      body.print-order-list .requirements-cell { display: block; }
-      body.print-order-list .badge { background: white !important; border: 1px solid #777; color: black !important; }
+      body.print-order-list #appShell > main > :not(#printReport) { display: none !important; }
+      body.print-order-list #appShell main { margin: 0; max-width: none; padding: 0; }
+      body.print-order-list #printReport { display: block !important; }
+      body.print-order-list .report-summary-grid { break-inside: avoid; }
+      body.print-order-list .report-periods { gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      body.print-order-list .report-period h2 { break-after: avoid; font-size: 10pt; }
+      body.print-order-list .report-details { break-before: page; }
+      body.print-order-list .report-details h2 { margin-bottom: 7px; }
+      body.print-order-list .report-table-wrap { overflow: visible; }
+      body.print-order-list .report-table { font-size: 7pt; min-width: 0; table-layout: auto; width: 100%; }
+      body.print-order-list .report-table th,
+      body.print-order-list .report-table td { border: 1px solid #bbb; padding: 4px; vertical-align: top; }
+      body.print-order-list .report-table th { background: #eee !important; color: black; }
+      body.print-order-list .report-table tbody tr { break-inside: avoid; }
+      body.print-order-list .report-requirements { overflow-wrap: anywhere; white-space: pre-wrap; }
     }
     @page order-list { size: landscape; margin: 12mm; }
   </style>
@@ -560,6 +558,8 @@
       </div>
     </section>
 
+    <section class="print-report" id="printReport" aria-label="Full order report" data-i18n-aria-label="printReportTitle" hidden></section>
+
     <section class="panel" aria-labelledby="ordersHeading">
       <div class="toolbar">
         <h2 id="ordersHeading" data-i18n="yourOrders">Your orders</h2>
@@ -569,8 +569,18 @@
             <option value="" data-i18n="allStatuses">All statuses</option>
             <option value="Draft" data-i18n="draft">Draft</option><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option>
           </select>
+          <label class="sr-only" for="reportPeriodSelect" data-i18n="reportPeriod">Report period</label>
+          <select class="filter" id="reportPeriodSelect" aria-label="Report period" data-i18n-aria-label="reportPeriod">
+            <option value="all" data-i18n="fullReport">Full report</option>
+            <option value="weekly" data-i18n="weeklyReport">Weekly report</option>
+            <option value="monthly" data-i18n="monthlyReport">Monthly report</option>
+          </select>
+          <label class="sr-only" for="reportWeekInput" data-i18n="chooseWeek">Choose week</label>
+          <input class="filter" id="reportWeekInput" type="week" aria-label="Choose week" data-i18n-aria-label="chooseWeek" hidden>
+          <label class="sr-only" for="reportMonthInput" data-i18n="chooseMonth">Choose month</label>
+          <input class="filter" id="reportMonthInput" type="month" aria-label="Choose month" data-i18n-aria-label="chooseMonth" hidden>
           <button class="button secondary" id="refreshOrdersButton" type="button" data-i18n="refreshOrders" hidden>Refresh orders</button>
-          <button class="button secondary" id="printButton" type="button" data-i18n="print">Print</button>
+          <button class="button secondary" id="printButton" type="button" data-i18n="printReportButton">Print report</button>
         </div>
       </div>
       <div id="orderList"></div>
@@ -805,6 +815,19 @@
           searchOrders: "Search orders", filterByStatus: "Filter by status",
           allStatuses: "All statuses", draft: "Draft", received: "Received", pending: "Pending",
           confirmed: "Confirmed", completed: "Completed", print: "Print", printOrder: "Print order", optional: "(optional)",
+          printReportTitle: "Full order report", printReportButton: "Print report",
+          weeklyReportTitle: "Weekly order report: {period}", monthlyReportTitle: "Monthly order report: {period}",
+          reportPeriod: "Report period", fullReport: "Full report", weeklyReport: "Weekly report",
+          monthlyReport: "Monthly report", chooseWeek: "Choose week", chooseMonth: "Choose month",
+          invalidReportPeriod: "Choose a valid week or month before printing.",
+          undatedOrdersExcluded: "{count} order(s) without a saved date/time could not be included in this period.",
+          reportGeneratedAt: "Generated {date} at {time}",
+          reportTotalOrders: "Total orders", reportDaysCovered: "Days with orders",
+          reportWeeksCovered: "Weeks with orders", reportMonthsCovered: "Months with orders",
+          ordersSavedPerDay: "Orders saved per day", ordersSavedPerWeek: "Orders saved per week",
+          ordersSavedPerMonth: "Orders saved per month",
+          reportDate: "Date", reportWeek: "Week", reportMonth: "Month", reportOrderCount: "Orders",
+          savedDateColumn: "Saved date", savedTimeColumn: "Saved time", unknownSavedDate: "Date unavailable",
           newEventOrder: "New event order", editEventOrder: "Edit event order",
           autoSaveHint: "Changes save automatically on this device.",
           autoSaved: "Saved automatically on this device.", close: "Close",
@@ -929,6 +952,19 @@
           searchOrders: "البحث في الطلبات", filterByStatus: "تصفية حسب الحالة",
           allStatuses: "جميع الحالات", draft: "مسودة", received: "مستلم", pending: "قيد الانتظار",
           confirmed: "مؤكد", completed: "مكتمل", print: "طباعة", printOrder: "طباعة الطلب", optional: "(اختياري)",
+          printReportTitle: "تقرير الطلبات الكامل", printReportButton: "طباعة التقرير",
+          weeklyReportTitle: "تقرير الطلبات الأسبوعي: {period}", monthlyReportTitle: "تقرير الطلبات الشهري: {period}",
+          reportPeriod: "فترة التقرير", fullReport: "التقرير الكامل", weeklyReport: "تقرير أسبوعي",
+          monthlyReport: "تقرير شهري", chooseWeek: "اختر الأسبوع", chooseMonth: "اختر الشهر",
+          invalidReportPeriod: "اختر أسبوعًا أو شهرًا صالحًا قبل الطباعة.",
+          undatedOrdersExcluded: "تعذّر تضمين {count} من الطلبات التي لا يتوفر لها تاريخ أو وقت حفظ في تقرير هذه الفترة.",
+          reportGeneratedAt: "تاريخ إعداد التقرير {date}، الساعة {time}",
+          reportTotalOrders: "إجمالي الطلبات", reportDaysCovered: "الأيام التي بها طلبات",
+          reportWeeksCovered: "الأسابيع التي بها طلبات", reportMonthsCovered: "الأشهر التي بها طلبات",
+          ordersSavedPerDay: "الطلبات المحفوظة يوميًا", ordersSavedPerWeek: "الطلبات المحفوظة أسبوعيًا",
+          ordersSavedPerMonth: "الطلبات المحفوظة شهريًا",
+          reportDate: "التاريخ", reportWeek: "الأسبوع", reportMonth: "الشهر", reportOrderCount: "الطلبات",
+          savedDateColumn: "تاريخ الحفظ", savedTimeColumn: "وقت الحفظ", unknownSavedDate: "التاريخ غير متاح",
           newEventOrder: "طلب مناسبة جديد", editEventOrder: "تعديل طلب المناسبة",
           autoSaveHint: "تُحفظ التغييرات تلقائيًا على هذا الجهاز.",
           autoSaved: "تم الحفظ تلقائيًا على هذا الجهاز.", close: "إغلاق",
@@ -1431,6 +1467,20 @@
         };
       }
 
+      function getOrderSavedDate(order) {
+        for (const value of [order.createdAt, order.updatedAt]) {
+          if (!value) continue;
+          const date = new Date(value);
+          if (!Number.isNaN(date.getTime())) return date;
+        }
+        const idTimestamp = String(order.id || "").match(/^(\d{13})(?:-|$)/);
+        if (idTimestamp) {
+          const date = new Date(Number(idTimestamp[1]));
+          if (!Number.isNaN(date.getTime())) return date;
+        }
+        return null;
+      }
+
       function getCurrentOrderDate() {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -1637,6 +1687,197 @@
           console.error("Could not enable browser notifications:", error);
           showToast(t("reminderPermissionDenied"));
         }
+      }
+
+      function getISOWeekInputValue(date) {
+        const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        utcDate.setUTCDate(utcDate.getUTCDate() + 4 - (utcDate.getUTCDay() || 7));
+        const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1));
+        const week = Math.ceil(((utcDate - yearStart) / 86400000 + 1) / 7);
+        return `${utcDate.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+      }
+
+      function updateReportPeriodControls() {
+        const period = document.getElementById("reportPeriodSelect").value;
+        const weekInput = document.getElementById("reportWeekInput");
+        const monthInput = document.getElementById("reportMonthInput");
+        const now = new Date();
+        if (!weekInput.value) weekInput.value = getISOWeekInputValue(now);
+        if (!monthInput.value) monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        weekInput.hidden = period !== "weekly";
+        monthInput.hidden = period !== "monthly";
+      }
+
+      function getPrintReportSelection() {
+        const period = document.getElementById("reportPeriodSelect").value;
+        if (period === "all") return { period, orders: [...orders], label: "", undatedCount: 0 };
+
+        const locale = language === "ar" ? "ar" : "en";
+        const dateOptions = { day: "numeric", month: "short", year: "numeric" };
+        let start;
+        let end;
+        let label;
+        if (period === "weekly") {
+          const value = document.getElementById("reportWeekInput").value;
+          const match = /^(\d{4})-W(\d{2})$/.exec(value);
+          if (!match) return null;
+          const year = Number(match[1]);
+          const week = Number(match[2]);
+          start = new Date(year, 0, 4);
+          start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + (week - 1) * 7);
+          if (week < 1 || getISOWeekInputValue(start) !== value) return null;
+          end = new Date(start);
+          end.setDate(end.getDate() + 7);
+          const weekEnd = new Date(end);
+          weekEnd.setDate(weekEnd.getDate() - 1);
+          label = `${start.toLocaleDateString(locale, dateOptions)} – ${weekEnd.toLocaleDateString(locale, dateOptions)}`;
+        } else if (period === "monthly") {
+          const value = document.getElementById("reportMonthInput").value;
+          const match = /^(\d{4})-(\d{2})$/.exec(value);
+          if (!match) return null;
+          const year = Number(match[1]);
+          const month = Number(match[2]);
+          if (month < 1 || month > 12) return null;
+          start = new Date(year, month - 1, 1);
+          end = new Date(year, month, 1);
+          label = start.toLocaleDateString(locale, { month: "long", year: "numeric" });
+        } else {
+          return null;
+        }
+
+        const periodOrders = [];
+        let undatedCount = 0;
+        orders.forEach(order => {
+          const savedAt = getOrderSavedDate(order);
+          if (!savedAt) {
+            undatedCount += 1;
+          } else if (savedAt >= start && savedAt < end) {
+            periodOrders.push(order);
+          }
+        });
+        return { period, orders: periodOrders, label, undatedCount };
+      }
+
+      function getOrderSaveGroups(period, sourceOrders = orders) {
+        const groups = new Map();
+        const locale = language === "ar" ? "ar" : "en";
+        const dateOptions = { day: "numeric", month: "short", year: "numeric" };
+
+        sourceOrders.forEach(order => {
+          const savedAt = getOrderSavedDate(order);
+          let key = "unknown";
+          let label = t("unknownSavedDate");
+          let sortTime = 0;
+
+          if (savedAt) {
+            let periodStart = new Date(savedAt.getFullYear(), savedAt.getMonth(), savedAt.getDate());
+            if (period === "week") {
+              periodStart.setDate(periodStart.getDate() - ((periodStart.getDay() + 6) % 7));
+            } else if (period === "month") {
+              periodStart = new Date(savedAt.getFullYear(), savedAt.getMonth(), 1);
+            }
+
+            sortTime = periodStart.getTime();
+            if (period === "day") {
+              key = `${periodStart.getFullYear()}-${String(periodStart.getMonth() + 1).padStart(2, "0")}-${String(periodStart.getDate()).padStart(2, "0")}`;
+              label = periodStart.toLocaleDateString(locale, dateOptions);
+            } else if (period === "week") {
+              const weekEnd = new Date(periodStart);
+              weekEnd.setDate(weekEnd.getDate() + 6);
+              key = `${periodStart.getFullYear()}-${String(periodStart.getMonth() + 1).padStart(2, "0")}-${String(periodStart.getDate()).padStart(2, "0")}`;
+              label = `${periodStart.toLocaleDateString(locale, dateOptions)} – ${weekEnd.toLocaleDateString(locale, dateOptions)}`;
+            } else {
+              key = `${periodStart.getFullYear()}-${String(periodStart.getMonth() + 1).padStart(2, "0")}`;
+              label = periodStart.toLocaleDateString(locale, { month: "long", year: "numeric" });
+            }
+          }
+
+          const group = groups.get(key) || { key, label, count: 0, sortTime, unknown: !savedAt };
+          group.count += 1;
+          groups.set(key, group);
+        });
+
+        return [...groups.values()].sort((a, b) => b.sortTime - a.sortTime);
+      }
+
+      function renderPrintReport(reportOrders, selectedPeriod, periodLabel, undatedCount) {
+        const report = document.getElementById("printReport");
+        const dayGroups = getOrderSaveGroups("day", reportOrders);
+        const weekGroups = getOrderSaveGroups("week", reportOrders);
+        const monthGroups = getOrderSaveGroups("month", reportOrders);
+        const generatedAt = formatOrderSavedAt(new Date().toISOString());
+        const groupsWithDates = groups => groups.filter(group => !group.unknown).length;
+        const renderPeriod = (titleKey, columnKey, groups) => `
+          <section class="report-period">
+            <h2>${escapeHtml(t(titleKey))}</h2>
+            <table>
+              <thead><tr><th>${escapeHtml(t(columnKey))}</th><th>${escapeHtml(t("reportOrderCount"))}</th></tr></thead>
+              <tbody>${groups.length ? groups.map(group => `<tr><td>${escapeHtml(group.label)}</td><td>${group.count}</td></tr>`).join("") : `<tr><td colspan="2">${escapeHtml(t("noOrders"))}</td></tr>`}</tbody>
+            </table>
+          </section>`;
+        const sortedOrders = [...reportOrders].sort((a, b) => {
+          const aSavedAt = getOrderSavedDate(a);
+          const bSavedAt = getOrderSavedDate(b);
+          return (bSavedAt ? bSavedAt.getTime() : 0) - (aSavedAt ? aSavedAt.getTime() : 0);
+        });
+        const reportRows = sortedOrders.map(order => {
+          const savedAt = getOrderSavedDate(order);
+          const saved = savedAt ? formatOrderSavedAt(savedAt.toISOString()) : { date: t("unknownSavedDate"), time: "—" };
+          const status = String(order.status || "Received");
+          return `<tr>
+            <td>${escapeHtml(order.serialNumber || "—")}</td>
+            <td>${escapeHtml(order.customer || "—")}</td>
+            <td>${escapeHtml(order.employee || "—")}</td>
+            <td>${escapeHtml(order.partyType || "—")}</td>
+            <td>${escapeHtml(formatDelivery(order.deliveryDate, order.deliveryTime))}</td>
+            <td>${escapeHtml(order.phone || "—")}</td>
+            <td class="report-requirements">${escapeHtml(order.requirements || "—")}</td>
+            <td>${escapeHtml(saved.date)}</td>
+            <td>${escapeHtml(saved.time)}</td>
+            <td>${escapeHtml(t(status.toLowerCase()))}</td>
+          </tr>`;
+        }).join("");
+        const reportTitleKey = selectedPeriod === "weekly"
+          ? "weeklyReportTitle"
+          : selectedPeriod === "monthly" ? "monthlyReportTitle" : "printReportTitle";
+        const periodSections = [
+          renderPeriod("ordersSavedPerDay", "reportDate", dayGroups),
+          renderPeriod("ordersSavedPerWeek", "reportWeek", weekGroups)
+        ];
+        if (selectedPeriod !== "weekly") periodSections.push(renderPeriod("ordersSavedPerMonth", "reportMonth", monthGroups));
+        const summaryCards = [
+          `<div class="report-summary-card"><strong>${reportOrders.length}</strong><span>${escapeHtml(t("reportTotalOrders"))}</span></div>`,
+          `<div class="report-summary-card"><strong>${groupsWithDates(dayGroups)}</strong><span>${escapeHtml(t("reportDaysCovered"))}</span></div>`,
+          `<div class="report-summary-card"><strong>${groupsWithDates(weekGroups)}</strong><span>${escapeHtml(t("reportWeeksCovered"))}</span></div>`
+        ];
+        if (selectedPeriod !== "weekly") {
+          summaryCards.push(`<div class="report-summary-card"><strong>${groupsWithDates(monthGroups)}</strong><span>${escapeHtml(t("reportMonthsCovered"))}</span></div>`);
+        }
+        const excludedOrdersNote = selectedPeriod !== "all" && undatedCount
+          ? `<p>${escapeHtml(t("undatedOrdersExcluded").replace("{count}", String(undatedCount)))}</p>`
+          : "";
+
+        report.innerHTML = `
+          <h1>${escapeHtml(t(reportTitleKey).replace("{period}", periodLabel))}</h1>
+          <p>${escapeHtml(t("reportGeneratedAt").replace("{date}", generatedAt.date).replace("{time}", generatedAt.time))}</p>
+          ${excludedOrdersNote}
+          <div class="report-summary-grid">${summaryCards.join("")}</div>
+          <div class="report-periods">${periodSections.join("")}</div>
+          <section class="report-details">
+            <h2>${escapeHtml(t("yourOrders"))}</h2>
+            <div class="report-table-wrap">
+              <table class="report-table">
+                <thead><tr>
+                  <th>${escapeHtml(t("serialNo"))}</th><th>${escapeHtml(t("customer"))}</th>
+                  <th>${escapeHtml(t("employeeName"))}</th><th>${escapeHtml(t("event"))}</th>
+                  <th>${escapeHtml(t("deliveryDateColumn"))}</th><th>${escapeHtml(t("customerPhoneColumn"))}</th>
+                  <th>${escapeHtml(t("requirements"))}</th><th>${escapeHtml(t("savedDateColumn"))}</th>
+                  <th>${escapeHtml(t("savedTimeColumn"))}</th><th>${escapeHtml(t("orderStatus"))}</th>
+                </tr></thead>
+                <tbody>${reportRows || `<tr><td colspan="10">${escapeHtml(t("noOrders"))}</td></tr>`}</tbody>
+              </table>
+            </div>
+          </section>`;
       }
 
       function render() {
@@ -2206,10 +2447,22 @@
       document.getElementById("dismissOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
       document.getElementById("printOrderDetailsButton").addEventListener("click", () => window.print());
       function printOrderList() {
+        const selection = getPrintReportSelection();
+        if (!selection) {
+          showToast(t("invalidReportPeriod"));
+          return;
+        }
+        const report = document.getElementById("printReport");
+        renderPrintReport(selection.orders, selection.period, selection.label, selection.undatedCount);
+        report.hidden = false;
         document.body.classList.add("print-order-list");
-        window.addEventListener("afterprint", () => document.body.classList.remove("print-order-list"), { once: true });
+        window.addEventListener("afterprint", () => {
+          document.body.classList.remove("print-order-list");
+          report.hidden = true;
+        }, { once: true });
         window.print();
       }
+      updateReportPeriodControls();
       function openReminderDialog() {
         renderReminderList();
         reminderDialog.showModal();
@@ -2219,6 +2472,7 @@
       document.getElementById("dismissReminderDialogButton").addEventListener("click", () => reminderDialog.close());
       enableReminderAlertsButton.addEventListener("click", enableReminderAlerts);
       document.getElementById("printButton").addEventListener("click", printOrderList);
+      document.getElementById("reportPeriodSelect").addEventListener("change", updateReportPeriodControls);
       searchInput.addEventListener("input", render);
       statusFilter.addEventListener("change", render);
       addressTypeSelect.addEventListener("change", updateAddressFields);
