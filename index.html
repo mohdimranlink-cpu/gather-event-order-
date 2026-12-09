@@ -173,6 +173,16 @@
     td { font-size: 13px; }
     .customer { font-weight: 680; }
     .subtext { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .requirements-text {
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .requirements-cell { align-items: flex-start; display: flex; flex-direction: column; gap: 5px; }
+    .translate-button { background: white; border: 1px solid var(--line); border-radius: 7px; color: var(--green); cursor: pointer; font: inherit; font-size: 12px; min-height: 34px; padding: 6px 10px; }
+    .translate-button:disabled { cursor: wait; opacity: .65; }
+    .requirements-text.translated { overflow: visible; text-overflow: clip; white-space: normal; }
     .badge { border-radius: 100px; display: inline-block; font-size: 11px; font-weight: 650; padding: 4px 9px; white-space: nowrap; }
     .badge.received { background: #edf2fb; color: #4a6390; }
     .badge.confirmed { background: #e8f3eb; color: #39704d; }
@@ -229,6 +239,16 @@
     .form-head { align-items: flex-start; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; padding: 22px 26px 18px; }
     .form-head h2 { font-size: 21px; letter-spacing: -.04em; margin: 0 0 3px; }
     .form-head p { color: var(--muted); font-size: 13px; margin: 0; }
+    .order-details-head { align-items: center; display: block; position: relative; }
+    .order-details-head > div { text-align: center; }
+    .order-details-head h2 { margin-bottom: 10px; }
+    .order-details-meta { align-items: center; display: grid; gap: 8px 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .order-details-meta span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .order-details-meta span:first-child { text-align: start; }
+    .order-details-meta span:nth-child(2) { text-align: center; }
+    .order-details-meta span:nth-child(3) { text-align: end; }
+    .order-details-head > div > p { margin-top: 8px; }
+    .order-details-head .close-button { inset-inline-end: 20px; position: absolute; top: 18px; }
     .close-button { background: none; border: 0; color: var(--muted); font-size: 23px; line-height: 1; padding: 3px 6px; }
     form { padding: 20px 26px 0; }
     .section-label { color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: .13em; margin: 5px 0 13px; text-transform: uppercase; }
@@ -253,6 +273,11 @@
     .order-details-body { padding: 0 26px 24px; }
     .order-details-section { margin-top: 20px; }
     .order-details-section h3 { color: var(--green); font-size: 11px; letter-spacing: .1em; margin: 0 0 11px; text-transform: uppercase; }
+    .photo-preview-list, .order-photo-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .photo-preview-item, .order-photo-item { display: grid; gap: 5px; max-width: 130px; }
+    .photo-preview-item img, .order-photo-item img { border: 1px solid var(--line); border-radius: 8px; height: 96px; object-fit: cover; width: 120px; }
+    .photo-preview-item button { font-size: 12px; padding: 5px 8px; }
+    .photo-preview-item span, .order-photo-item span { font-size: 11px; overflow-wrap: anywhere; }
     .order-details-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .order-detail { min-width: 0; }
     .order-detail-label { color: var(--muted); display: block; font-size: 11px; margin-bottom: 2px; }
@@ -311,6 +336,8 @@
       td::before { color: var(--muted); content: attr(data-label); display: block; font-size: 9px; font-weight: 750; letter-spacing: .1em; margin-bottom: 3px; text-transform: uppercase; }
       td:nth-child(1), td:nth-child(2), td:nth-child(7) { grid-column: 1 / -1; }
       .form-head { padding: 19px 18px 15px; }
+      .order-details-head .close-button { inset-inline-end: 12px; top: 14px; }
+      .order-details-meta { gap: 8px 12px; }
       form { padding: 17px 18px 0; }
       .fields { gap: 13px 10px; }
       .field.full { grid-column: 1 / -1; }
@@ -325,10 +352,25 @@
     }
     @media print {
       body { background: white; }
-      .topbar, .heading-row .button, .stats, .analytics, .toolbar, .row-actions, .subtext { display: none !important; }
-      main { max-width: none; padding: 0; }
-      .panel { border: 0; box-shadow: none; }
-      th, td { padding: 8px; }
+      body > :not(#orderDetailsDialog) { display: none !important; }
+      #orderDetailsDialog[open] {
+        border: 0;
+        display: block;
+        inset: auto;
+        margin: 0;
+        max-height: none;
+        max-width: none;
+        overflow: visible;
+        padding: 0;
+        position: static;
+        width: 100%;
+      }
+      #orderDetailsDialog .close-button,
+      #orderDetailsDialog .form-actions,
+      #orderDetailsNote { display: none !important; }
+      #orderDetailsDialog .form-head { padding: 0 0 14px; }
+      #orderDetailsDialog .order-details-head .close-button { display: none; }
+      #orderDetailsDialog .order-details-body { padding: 0; }
     }
   </style>
 </head>
@@ -517,6 +559,8 @@
       <input type="hidden" name="area">
       <input type="hidden" name="postalCode">
       <input type="hidden" name="governorate">
+      <input type="hidden" name="serialNumber">
+      <input type="hidden" name="orderDate">
       <div class="section-label" data-i18n="peopleAndContact">People and contact</div>
       <div class="fields">
         <div class="field"><label for="employee" data-i18n="employeeName">Employee name</label><input id="employee" name="employee" type="text" required autocomplete="off"><div class="subtext" data-i18n="employeeNameHint">Prefilled from your account. Click to edit.</div></div>
@@ -581,33 +625,50 @@
       <div class="fields">
         <div class="field"><label for="partyDate" data-i18n="partyDate">Party date</label><input id="partyDate" name="partyDate" type="date"></div>
         <div class="field"><label for="visitDate" data-i18n="visitDate">Visit date</label><input id="visitDate" name="visitDate" type="date"></div>
+        <div class="field"><label for="deliveryDate" data-i18n="deliveryDate">Delivery date</label><input id="deliveryDate" name="deliveryDate" type="date"></div>
+        <div class="field"><label for="deliveryTime" data-i18n="deliveryTime">Delivery time</label><select id="deliveryTime" name="deliveryTime"><option value="" data-i18n="selectDeliveryTime">Select time</option></select></div>
         <div class="field"><label for="partyType" data-i18n="partyType">Party type</label><input id="partyType" name="partyType" placeholder="Wedding, birthday..." data-i18n-placeholder="partyTypePlaceholder"></div>
         <div class="field"><label for="partyDateAdditional" data-i18n="additionalPartyDate">Party date (additional)</label><input id="partyDateAdditional" name="partyDateAdditional" type="date"></div>
         <div class="field"><label for="invitationCount"><span data-i18n="invitationCount">Number of invitations</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="invitationCount" name="invitationCount" type="number" min="0" step="1"></div>
         <div class="field full"><label for="requirements" data-i18n="requirements">Requirements</label><textarea id="requirements" name="requirements" placeholder="Any special requests or notes..." data-i18n-placeholder="requirementsPlaceholder"></textarea></div>
         <div class="field full"><label for="tent" data-i18n="tentDetails">Main tent / setup details</label><input id="tent" name="tent" placeholder="Size, sections, layout..." data-i18n-placeholder="tentPlaceholder"></div>
-        <div class="field"><label for="partyEndDate" data-i18n="partyEndDate">Event end date</label><input id="partyEndDate" name="partyEndDate" type="date"></div>
+        <div class="field"><label for="partyEndDate" data-i18n="partyEndDate">Removing date</label><input id="partyEndDate" name="partyEndDate" type="date"></div>
         <div class="field"><label for="price" data-i18n="priceQuoted">Price quoted (BHD)</label><input id="price" name="price" type="number" min="0" step="0.001" placeholder="0.000"></div>
         <div class="field"><label for="followUpDate" data-i18n="stillNotDoing">Still not doing (date)</label><input id="followUpDate" name="followUpDate" type="date"></div>
         <div class="field"><label for="status" data-i18n="orderStatus">Order status</label><select id="status" name="status"><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option><option value="Draft" data-i18n="draft">Draft</option></select></div>
       </div>
+      <div class="fields" style="margin-top:18px">
+        <div class="field full">
+          <label for="orderPhotos" data-i18n="orderPhotos">Order pictures</label>
+          <input id="orderPhotos" type="file" accept="image/*" multiple>
+          <div class="subtext" data-i18n="orderPhotosHint">Add up to 5 pictures, maximum 5 MB each. They upload when you save the order.</div>
+          <div class="photo-preview-list" id="orderPhotoPreviews"></div>
+        </div>
+      </div>
       <div class="form-actions">
         <button class="button secondary" id="cancelButton" type="button" data-i18n="close">Close</button>
         <button class="button" type="submit" data-i18n="saveOrder">Save order</button>
+        <button class="button secondary" id="printOrderButton" type="submit" data-i18n="print">Print</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="orderDetailsDialog" aria-labelledby="orderDetailsTitle">
-    <div class="form-head">
+    <div class="form-head order-details-head">
       <div>
         <h2 id="orderDetailsTitle" data-i18n="orderDetails">Order details</h2>
+        <div class="order-details-meta">
+          <span id="orderDetailsSerial"></span>
+          <span id="orderDetailsSavedDate"></span>
+          <span id="orderDetailsSavedTime"></span>
+        </div>
         <p id="orderDetailsNote"></p>
       </div>
       <button class="close-button" id="closeOrderDetailsButton" type="button" aria-label="Close" data-i18n-aria-label="close">×</button>
     </div>
     <div class="order-details-body" id="orderDetailsContent"></div>
     <div class="form-actions">
+      <button class="button secondary" id="printOrderDetailsButton" type="button" data-i18n="printOrder">Print order</button>
       <button class="button secondary" id="dismissOrderDetailsButton" type="button" data-i18n="close">Close</button>
     </div>
   </dialog>
@@ -690,6 +751,10 @@
           reminderHistoryError: "Could not load saved reminder history. A reminder may appear again after reloading.",
           reminderHistorySaveError: "Could not save reminder history. A reminder may repeat after reloading.",
           reminderNotificationError: "Could not show a system notification. Keep the app open to see in-app alerts.",
+          orderTranslationLoading: "Preparing private on-device translation. First use downloads a language model; your order text stays on this device.",
+          orderTranslationFailed: "On-device translation failed. Check your connection and reload; Arabic text remains unchanged.",
+          orderTextTranslating: "Translating…",
+          translate: "Translate", showOriginal: "Show original",
           loadingOrders: "Loading your orders…",
           ordersRefreshed: "Your orders refreshed.",
           autoSavedCloud: "Saved to your account.",
@@ -703,10 +768,10 @@
           subtitle: "Keep every customer, date, and event detail in one place.",
           newOrder: "New order", orderSummary: "Order summary", allOrders: "All orders",
           upcomingEvents: "Upcoming events", awaitingConfirmation: "Awaiting confirmation",
-          yourOrders: "Team orders", searchPlaceholder: "Search customer, phone, or event...",
+          yourOrders: "Team orders", searchPlaceholder: "Search order no., customer, phone, or event...",
           searchOrders: "Search orders", filterByStatus: "Filter by status",
           allStatuses: "All statuses", draft: "Draft", received: "Received", pending: "Pending",
-          confirmed: "Confirmed", completed: "Completed", print: "Print", optional: "(optional)",
+          confirmed: "Confirmed", completed: "Completed", print: "Print", printOrder: "Print order", optional: "(optional)",
           newEventOrder: "New event order", editEventOrder: "Edit event order",
           autoSaveHint: "Changes save automatically on this device.",
           autoSaved: "Saved automatically on this device.", close: "Close",
@@ -732,20 +797,27 @@
           houseNumber: "House number", houseRoadNumber: "Road number",
           houseBlockNumber: "Block number", houseArea: "Area",
           eventDetails: "Event details", partyDate: "Party date",
-          visitDate: "Visit date", partyType: "Party type", additionalPartyDate: "Party date (additional)",
+          visitDate: "Visit date", deliveryDate: "Delivery date", deliveryTime: "Delivery time", selectDeliveryTime: "Select time", partyType: "Party type", additionalPartyDate: "Party date (additional)",
           partyTypePlaceholder: "Wedding, birthday...", invitationCount: "Number of invitations",
           requirements: "Requirements", requirementsPlaceholder: "Any special requests or notes...",
           tentDetails: "Main tent / setup details", tentPlaceholder: "Size, sections, layout...",
-          partyEndDate: "Event end date", priceQuoted: "Price quoted (BHD)",
+          partyEndDate: "Removing date", priceQuoted: "Price quoted (BHD)",
           stillNotDoing: "Still not doing (date)", orderStatus: "Order status",
-          cancel: "Cancel", saveOrder: "Save order", actions: "Actions", customer: "Customer",
-          event: "Event", partyDateColumn: "Party date", customerPhoneColumn: "Customer phone",
+          cancel: "Cancel", saveOrder: "Save order", orderNumberLabel: "Order #{serial}",
+          orderSavedDate: "Saved {date}", orderSavedTime: "Time saved {time}",
+          serialNumberError: "Could not assign an order number. Run the serial-number SQL section in Supabase, reload, and try again.",
+          serialNo: "Serial no.", actions: "Actions", customer: "Customer",
+          event: "Event", partyDateColumn: "Party date", deliveryDateColumn: "Delivery date / time", customerPhoneColumn: "Customer phone",
           noOrders: "No orders yet", addFirstOrder: "Add your first order to get started.",
           noMatches: "No matching orders", tryAnotherSearch: "Try another search or status filter.",
           edit: "Edit", delete: "Delete", deleteOrder: "Delete the order for {name}? This cannot be undone.",
           loadError: "Couldn't load saved orders. Check browser storage.",
           saveError: "Couldn't save. Your browser storage may be full or disabled.",
           orderUpdated: "Order updated", orderSaved: "Order saved", orderDeleted: "Order deleted",
+          orderPhotos: "Order pictures", orderPhotosHint: "Add up to 5 pictures, maximum 5 MB each. They upload when you save the order.",
+          photoLimitError: "You can attach up to 5 pictures, maximum 5 MB each.",
+          photoUploadError: "Could not upload the pictures. Check the Supabase photo-storage setup and try again.",
+          removePhoto: "Remove", orderPhotosSection: "Pictures",
           viewDetails: "View details", orderDetails: "Order details",
           ownOrderViewHint: "Use Edit in the orders list to change your order.",
           sharedOrderViewHint: "Read-only. Only the order owner can edit or delete it.",
@@ -803,6 +875,10 @@
           reminderHistoryError: "تعذّر تحميل سجل التذكيرات المحفوظ. قد يظهر التذكير مجددًا بعد إعادة تحميل الصفحة.",
           reminderHistorySaveError: "تعذّر حفظ سجل التذكيرات. قد يتكرر التذكير بعد إعادة تحميل الصفحة.",
           reminderNotificationError: "تعذّر عرض إشعار النظام. أبقِ التطبيق مفتوحًا لرؤية التنبيهات داخله.",
+          orderTranslationLoading: "جارٍ إعداد الترجمة الخاصة على الجهاز. عند الاستخدام الأول، سيتم تنزيل نموذج اللغة؛ وسيبقى نص الطلب على هذا الجهاز.",
+          orderTranslationFailed: "تعذّرت الترجمة على الجهاز. تحقق من الاتصال وأعد تحميل الصفحة؛ سيبقى النص العربي كما هو.",
+          orderTextTranslating: "جارٍ الترجمة…",
+          translate: "ترجمة", showOriginal: "عرض النص الأصلي",
           loadingOrders: "جارٍ تحميل طلباتك…",
           ordersRefreshed: "تم تحديث طلباتك.",
           autoSavedCloud: "تم الحفظ في حسابك.",
@@ -816,10 +892,10 @@
           subtitle: "احتفظ ببيانات العملاء والتواريخ وتفاصيل المناسبات في مكان واحد.",
           newOrder: "طلب جديد", orderSummary: "ملخص الطلبات", allOrders: "جميع الطلبات",
           upcomingEvents: "المناسبات القادمة", awaitingConfirmation: "بانتظار التأكيد",
-          yourOrders: "طلبات الفريق", searchPlaceholder: "ابحث عن العميل أو الهاتف أو المناسبة...",
+          yourOrders: "طلبات الفريق", searchPlaceholder: "ابحث برقم الطلب أو العميل أو الهاتف أو المناسبة...",
           searchOrders: "البحث في الطلبات", filterByStatus: "تصفية حسب الحالة",
           allStatuses: "جميع الحالات", draft: "مسودة", received: "مستلم", pending: "قيد الانتظار",
-          confirmed: "مؤكد", completed: "مكتمل", print: "طباعة", optional: "(اختياري)",
+          confirmed: "مؤكد", completed: "مكتمل", print: "طباعة", printOrder: "طباعة الطلب", optional: "(اختياري)",
           newEventOrder: "طلب مناسبة جديد", editEventOrder: "تعديل طلب المناسبة",
           autoSaveHint: "تُحفظ التغييرات تلقائيًا على هذا الجهاز.",
           autoSaved: "تم الحفظ تلقائيًا على هذا الجهاز.", close: "إغلاق",
@@ -845,20 +921,27 @@
           houseNumber: "رقم المنزل", houseRoadNumber: "رقم الطريق",
           houseBlockNumber: "رقم المجمع", houseArea: "المنطقة",
           eventDetails: "تفاصيل المناسبة", partyDate: "تاريخ المناسبة",
-          visitDate: "تاريخ الزيارة", partyType: "نوع المناسبة", additionalPartyDate: "تاريخ المناسبة (إضافي)",
+          visitDate: "تاريخ الزيارة", deliveryDate: "تاريخ التوصيل", deliveryTime: "وقت التوصيل", selectDeliveryTime: "اختر الوقت", partyType: "نوع المناسبة", additionalPartyDate: "تاريخ المناسبة (إضافي)",
           partyTypePlaceholder: "زفاف، عيد ميلاد...", invitationCount: "عدد الدعوات",
           requirements: "المتطلبات", requirementsPlaceholder: "طلبات خاصة أو ملاحظات...",
           tentDetails: "الخيمة الرئيسية / تفاصيل التجهيز", tentPlaceholder: "الحجم، الأقسام، الترتيب...",
-          partyEndDate: "تاريخ انتهاء المناسبة", priceQuoted: "السعر بالدينار البحريني (BHD)",
+          partyEndDate: "تاريخ الإزالة", priceQuoted: "السعر بالدينار البحريني (BHD)",
           stillNotDoing: "لم يتم بعد (التاريخ)", orderStatus: "حالة الطلب",
-          cancel: "إلغاء", saveOrder: "حفظ الطلب", actions: "الإجراءات", customer: "العميل",
-          event: "المناسبة", partyDateColumn: "تاريخ المناسبة", customerPhoneColumn: "هاتف العميل",
+          cancel: "إلغاء", saveOrder: "حفظ الطلب", orderNumberLabel: "الطلب رقم {serial}",
+          orderSavedDate: "تاريخ الحفظ {date}", orderSavedTime: "وقت الحفظ {time}",
+          serialNumberError: "تعذر تعيين رقم الطلب. شغّل قسم SQL الخاص بالأرقام التسلسلية في Supabase، ثم أعد تحميل الصفحة وحاول مرة أخرى.",
+          serialNo: "الرقم التسلسلي", actions: "الإجراءات", customer: "العميل",
+          event: "المناسبة", partyDateColumn: "تاريخ المناسبة", deliveryDateColumn: "تاريخ / وقت التوصيل", customerPhoneColumn: "هاتف العميل",
           noOrders: "لا توجد طلبات بعد", addFirstOrder: "أضف أول طلب للبدء.",
           noMatches: "لا توجد طلبات مطابقة", tryAnotherSearch: "جرّب البحث أو التصفية بحالة أخرى.",
           edit: "تعديل", delete: "حذف", deleteOrder: "هل تريد حذف طلب {name}؟ لا يمكن التراجع عن ذلك.",
           loadError: "تعذّر تحميل الطلبات المحفوظة. تحقق من مساحة تخزين المتصفح.",
           saveError: "تعذّر الحفظ. قد تكون مساحة تخزين المتصفح ممتلئة أو غير مفعّلة.",
           orderUpdated: "تم تحديث الطلب", orderSaved: "تم حفظ الطلب", orderDeleted: "تم حذف الطلب",
+          orderPhotos: "صور الطلب", orderPhotosHint: "أضف حتى 5 صور، بحد أقصى 5 ميجابايت لكل صورة. سيتم رفعها عند حفظ الطلب.",
+          photoLimitError: "يمكنك إرفاق 5 صور كحد أقصى، بحد أقصى 5 ميجابايت لكل صورة.",
+          photoUploadError: "تعذر رفع الصور. تحقق من إعداد تخزين الصور في Supabase ثم حاول مرة أخرى.",
+          removePhoto: "إزالة", orderPhotosSection: "الصور",
           viewDetails: "عرض التفاصيل", orderDetails: "تفاصيل الطلب",
           ownOrderViewHint: "استخدم زر «تعديل» في قائمة الطلبات لتعديل طلبك.",
           sharedOrderViewHint: "للعرض فقط. يمكن لمالك الطلب تعديله أو حذفه.",
@@ -873,6 +956,11 @@
       const addressTypeSelect = document.getElementById("addressType");
       const dialog = document.getElementById("orderDialog");
       const list = document.getElementById("orderList");
+      const orderPhotoInput = document.getElementById("orderPhotos");
+      const orderPhotoPreviews = document.getElementById("orderPhotoPreviews");
+      let retainedOrderPhotos = [];
+      let pendingOrderPhotoFiles = [];
+      let photoPreviewVersion = 0;
       const searchInput = document.getElementById("searchInput");
       const statusFilter = document.getElementById("statusFilter");
       const languageSelect = document.getElementById("languageSelect");
@@ -906,12 +994,20 @@
       const enableReminderAlertsButton = document.getElementById("enableReminderAlertsButton");
       let notifiedReminders = new Set();
       const orderNotificationTimers = new Map();
+      const pendingOrderSerialAllocations = new Map();
       let orderNotificationChannel = null;
       let notificationServiceWorkerPromise = Promise.resolve(null);
       let reminderSoundEnabled = false;
       let reminderAudioContext = null;
       let language = loadLanguage();
       let orders = loadOrders();
+      let orderTranslatorPromise = null;
+      let localOrderTranslatorPromise = null;
+      let orderTranslationNoticeShown = false;
+      let orderTranslationLoadingNoticeShown = false;
+      let orderListRenderVersion = 0;
+      let orderDetailsRenderVersion = 0;
+      const orderTextTranslationCache = new Map();
       let toastTimer;
       let supabaseClient = null;
       let cloudReady = false;
@@ -935,6 +1031,23 @@
             control.required = isActive && (requiredFields[addressType] || []).includes(control.name);
           });
         });
+      }
+
+      function populateDeliveryTimeOptions() {
+        const select = document.getElementById("deliveryTime");
+        if (!select) return;
+        for (let minutesOfDay = 0; minutesOfDay < 1440; minutesOfDay += 30) {
+          const hours = Math.floor(minutesOfDay / 60);
+          const minutes = minutesOfDay % 60;
+          const value = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+          if (Array.from(select.options).some(option => option.value === value)) continue;
+          const hour12 = hours % 12 || 12;
+          const period = hours < 12 ? "AM" : "PM";
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = `${hour12}:${String(minutes).padStart(2, "0")} ${period}`;
+          select.appendChild(option);
+        }
       }
 
       function getOrderAddressType(order) {
@@ -984,6 +1097,7 @@
         document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
         languageSelect.value = language;
         loginLanguageSelect.value = language;
+        populateDeliveryTimeOptions();
         document.querySelectorAll("[data-i18n]").forEach(element => {
           const key = element.dataset.i18n;
           if (translations[language][key]) element.textContent = t(key);
@@ -1274,6 +1388,68 @@
         return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString(language === "ar" ? "ar" : "en", { day: "numeric", month: "short", year: "numeric" });
       }
 
+      function formatOrderSavedAt(value) {
+        const date = new Date(value);
+        if (!value || Number.isNaN(date.getTime())) return { date: "—", time: "—" };
+        const locale = language === "ar" ? "ar" : "en";
+        return {
+          date: date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
+          time: date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
+        };
+      }
+
+      function getCurrentOrderDate() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      }
+
+      function requestOrderSerialNumber(orderId, orderDate) {
+        const existingOrder = orders.find(order => order.id === orderId);
+        if (existingOrder && existingOrder.serialNumber) return Promise.resolve(existingOrder.serialNumber);
+        if (pendingOrderSerialAllocations.has(orderId)) return pendingOrderSerialAllocations.get(orderId);
+
+        const allocation = (async () => {
+          const { data, error } = await supabaseClient.rpc("allocate_event_order_number", { p_order_date: orderDate });
+          if (error) throw error;
+          if (typeof data !== "string" || !data) throw new Error("Supabase returned an invalid order number.");
+
+          const orderIndex = orders.findIndex(order => order.id === orderId);
+          let serialNumber = data;
+          if (orderIndex >= 0) {
+            if (orders[orderIndex].serialNumber) {
+              serialNumber = orders[orderIndex].serialNumber;
+            } else {
+              orders[orderIndex] = { ...orders[orderIndex], orderDate, serialNumber };
+              if (form.elements.id.value === orderId) {
+                form.elements.orderDate.value = orderDate;
+                form.elements.serialNumber.value = serialNumber;
+              }
+              saveOrders();
+              render();
+            }
+          }
+          return serialNumber;
+        })();
+
+        pendingOrderSerialAllocations.set(orderId, allocation);
+        allocation.then(
+          () => pendingOrderSerialAllocations.delete(orderId),
+          () => pendingOrderSerialAllocations.delete(orderId)
+        );
+        return allocation;
+      }
+
+      function formatDelivery(dateValue, timeValue) {
+        const dateText = formatDate(dateValue);
+        if (!timeValue) return dateText;
+        const [hours, minutes] = String(timeValue).split(":").map(Number);
+        if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return dateText;
+        const hour12 = hours % 12 || 12;
+        const period = hours < 12 ? "AM" : "PM";
+        const timeText = `${hour12}:${String(minutes).padStart(2, "0")} ${period}`;
+        return dateText === "—" ? timeText : `${dateText} · ${timeText}`;
+      }
+
       function getDaysUntilParty(value) {
         const parts = String(value || "").split("-").map(Number);
         if (parts.length !== 3 || parts.some(part => !Number.isInteger(part))) return null;
@@ -1431,13 +1607,28 @@
       }
 
       function render() {
+        const listRenderVersion = ++orderListRenderVersion;
         renderReminderButton();
         const term = searchInput.value.trim().toLowerCase();
+        const serialTerm = term.replace(/^order\s*#?\s*/, "").replace(/[^a-z0-9]/g, "");
         const status = statusFilter.value;
         const visible = orders.filter(order => {
-          const haystack = [order.customer, order.phone, order.employeePhone, order.partyType, order.employee].join(" ").toLowerCase();
-          return (!term || haystack.includes(term)) && (!status || order.status === status);
-        }).sort((a, b) => (a.partyDate || "9999").localeCompare(b.partyDate || "9999"));
+          const serialNumber = String(order.serialNumber || "").toLowerCase();
+          const haystack = [
+            serialNumber,
+            serialNumber && `#${serialNumber}`,
+            order.customer,
+            order.phone,
+            order.employeePhone,
+            order.partyType,
+            order.employee,
+            order.requirements,
+            order.tent
+          ].join(" ").toLowerCase();
+          const serialMatches = serialTerm && serialNumber.replace(/[^a-z0-9]/g, "").includes(serialTerm);
+          return (!term || haystack.includes(term) || serialMatches)
+            && (!status || order.status === status || serialMatches);
+        }).sort((a, b) => getOrderSortTime(b) - getOrderSortTime(a));
 
         document.getElementById("allCount").textContent = orders.length;
         document.getElementById("upcomingCount").textContent = orders.filter(order => order.partyDate && order.partyDate >= new Date().toISOString().slice(0, 10) && order.status !== "Completed").length;
@@ -1480,21 +1671,37 @@
         }
 
         list.innerHTML = `<div class="table-wrap"><table>
-          <thead><tr><th>${t("customer")}</th><th>${t("employeeName")}</th><th>${t("event")}</th><th>${t("partyDateColumn")}</th><th>${t("customerPhoneColumn")}</th><th>${t("orderStatus")}</th><th>${t("actions")}</th></tr></thead>
+          <thead><tr><th>${t("serialNo")}</th><th>${t("customer")}</th><th>${t("employeeName")}</th><th>${t("event")}</th><th>${t("deliveryDateColumn")}</th><th>${t("customerPhoneColumn")}</th><th>${t("requirements")}</th><th>${t("orderStatus")}</th><th>${t("actions")}</th></tr></thead>
           <tbody>${visible.map(order => {
             const badgeClass = String(order.status || "Received").toLowerCase();
             const canManage = Boolean(currentUser && order.ownerId === currentUser.id);
+            const requirementsText = String(order.requirements || "—");
+            const hasArabicRequirement = containsArabicText(requirementsText);
             return `<tr data-order-id="${escapeHtml(order.id)}">
-              <td data-label="${escapeHtml(t("customer"))}"><div class="customer">${escapeHtml(order.customer)}</div><div class="subtext">${escapeHtml(order.customerType === "First time" ? t("firstTime") : t("returning"))}</div></td>
-              <td data-label="${escapeHtml(t("employeeName"))}"><div class="customer">${escapeHtml(order.employee || "—")}</div><div class="subtext">${escapeHtml(order.employeePhone || "—")}</div></td>
-              <td data-label="${escapeHtml(t("event"))}">${escapeHtml(order.partyType || "—")}</td>
-              <td data-label="${escapeHtml(t("partyDateColumn"))}">${formatDate(order.partyDate)}</td>
+              <td data-label="${escapeHtml(t("serialNo"))}"><strong>${escapeHtml(order.serialNumber || "—")}</strong></td>
+              <td data-label="${escapeHtml(t("customer"))}"><div class="customer"><span data-order-translation>${escapeHtml(order.customer)}</span></div><div class="subtext">${escapeHtml(order.customerType === "First time" ? t("firstTime") : t("returning"))}</div></td>
+              <td data-label="${escapeHtml(t("employeeName"))}"><div class="customer"><span data-order-translation>${escapeHtml(order.employee || "—")}</span></div><div class="subtext">${escapeHtml(order.employeePhone || "—")}</div></td>
+              <td data-label="${escapeHtml(t("event"))}"><span data-order-translation>${escapeHtml(order.partyType || "—")}</span></td>
+              <td data-label="${escapeHtml(t("deliveryDateColumn"))}">${formatDelivery(order.deliveryDate, order.deliveryTime)}</td>
               <td data-label="${escapeHtml(t("customerPhoneColumn"))}">${escapeHtml(order.phone || "—")}</td>
+              <td data-label="${escapeHtml(t("requirements"))}"><div class="requirements-cell"><div class="requirements-text" title="${escapeHtml(requirementsText)}"><span data-requirement-text>${escapeHtml(requirementsText)}</span></div>${hasArabicRequirement ? `<button class="translate-button" data-translate-requirement="${escapeHtml(order.id)}" type="button">${t("translate")}</button>` : ""}</div></td>
               <td data-label="${escapeHtml(t("orderStatus"))}"><span class="badge ${badgeClass}">${escapeHtml(t(String(order.status || "Received").toLowerCase()))}</span></td>
               <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button>${canManage ? `<button class="icon-button" data-edit="${escapeHtml(order.id)}" type="button">${t("edit")}</button><button class="icon-button" data-delete="${escapeHtml(order.id)}" type="button" aria-label="${t("delete")} ${escapeHtml(order.customer)}">${t("delete")}</button>` : `<span class="subtext">${escapeHtml(t("viewOnly"))}</span>`}</div></td>
             </tr>`;
           }).join("")}</tbody>
         </table></div>`;
+
+        if (language === "en") {
+          list.querySelectorAll("[data-order-translation]").forEach(element => {
+            const originalText = element.textContent;
+            if (!containsArabicText(originalText)) return;
+            element.textContent = t("orderTextTranslating");
+            translateOrderTextOnDevice(originalText).then(translatedText => {
+              if (listRenderVersion !== orderListRenderVersion || language !== "en" || !element.isConnected) return;
+              element.textContent = translatedText;
+            });
+          });
+        }
       }
 
       function showToast(message) {
@@ -1552,8 +1759,116 @@
           .join(" ");
       }
 
+      function getOrderSortTime(order) {
+        const updatedAt = Date.parse(order.updatedAt || "");
+        if (!Number.isNaN(updatedAt)) return updatedAt;
+        const idTimestamp = Number.parseInt(order.id, 10);
+        return Number.isNaN(idTimestamp) ? 0 : idTimestamp;
+      }
+
+      function containsArabicText(value) {
+        return /[\u0621-\u064A\u064B-\u065F\u066E-\u06D3\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(value || ""));
+      }
+
+      function getLocalOrderTranslator() {
+        if (!localOrderTranslatorPromise) {
+          if (!orderTranslationLoadingNoticeShown) {
+            orderTranslationLoadingNoticeShown = true;
+            showToast(t("orderTranslationLoading"));
+          }
+          localOrderTranslatorPromise = (async () => {
+            const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
+            const translate = await pipeline("translation", "Xenova/opus-mt-ar-en", {
+              revision: "09c7556866400dcc53562ba8d7035119e7d9a2c1",
+              dtype: "q8"
+            });
+            return {
+              translate: async text => {
+                const result = await translate(text, { max_new_tokens: 128 });
+                const translatedText = result && result[0] && result[0].translation_text;
+                if (typeof translatedText !== "string" || !translatedText.trim()) {
+                  throw new Error("The translation model returned no translated text.");
+                }
+                return translatedText;
+              }
+            };
+          })().catch(error => {
+            localOrderTranslatorPromise = null;
+            throw error;
+          });
+        }
+        return localOrderTranslatorPromise;
+      }
+
+      async function createOrderTranslator() {
+        const nativeTranslator = window.Translator;
+        if (nativeTranslator && typeof nativeTranslator.create === "function") {
+          try {
+            const options = { sourceLanguage: "ar", targetLanguage: "en" };
+            const availability = typeof nativeTranslator.availability === "function"
+              ? await nativeTranslator.availability(options)
+              : "available";
+            if (availability !== "unavailable") {
+              return { kind: "native", translator: await nativeTranslator.create(options) };
+            }
+          } catch (error) {
+            console.warn("Browser translation is unavailable; loading the on-device model:", error);
+          }
+        }
+        return { kind: "local", translator: await getLocalOrderTranslator() };
+      }
+
+      async function translateOrderTextOnDevice(value) {
+        const text = String(value || "");
+        if (!containsArabicText(text)) return text;
+        if (orderTextTranslationCache.has(text)) return orderTextTranslationCache.get(text);
+
+        try {
+          if (!orderTranslatorPromise) {
+            orderTranslatorPromise = createOrderTranslator().catch(error => {
+              orderTranslatorPromise = null;
+              throw error;
+            });
+          }
+          let selectedTranslator = await orderTranslatorPromise;
+          let translatedText;
+          try {
+            translatedText = await selectedTranslator.translator.translate(text);
+          } catch (error) {
+            if (selectedTranslator.kind !== "native") throw error;
+            console.warn("Browser translation failed; falling back to the on-device model:", error);
+            selectedTranslator = { kind: "local", translator: await getLocalOrderTranslator() };
+            orderTranslatorPromise = Promise.resolve(selectedTranslator);
+            translatedText = await selectedTranslator.translator.translate(text);
+          }
+          if (selectedTranslator.kind === "native" && containsArabicText(translatedText)) {
+            selectedTranslator = { kind: "local", translator: await getLocalOrderTranslator() };
+            orderTranslatorPromise = Promise.resolve(selectedTranslator);
+            translatedText = await selectedTranslator.translator.translate(text);
+          }
+          if (containsArabicText(translatedText)) {
+            throw new Error("The translation result still contains Arabic text.");
+          }
+          orderTextTranslationCache.set(text, translatedText);
+          return translatedText;
+        } catch (error) {
+          console.error("Could not translate Arabic order text on device:", error);
+          if (!orderTranslationNoticeShown) {
+            orderTranslationNoticeShown = true;
+            showToast(t("orderTranslationFailed"));
+          }
+          return text;
+        }
+      }
+
       function openNewOrder() {
         form.reset();
+        retainedOrderPhotos = [];
+        pendingOrderPhotoFiles = [];
+        renderOrderPhotoPreviews().catch(error => {
+          console.error("Could not clear order picture previews:", error);
+          showToast(t("photoUploadError"));
+        });
         form.elements.id.value = "";
         updateAddressFields();
         const employeeInput = form.elements.employee;
@@ -1573,6 +1888,21 @@
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser || order.ownerId !== currentUser.id) return;
         form.reset();
+        retainedOrderPhotos = Array.isArray(order.photos) ? [...order.photos] : [];
+        pendingOrderPhotoFiles = [];
+        renderOrderPhotoPreviews().catch(error => {
+          console.error("Could not load saved order picture previews:", error);
+          showToast(t("photoUploadError"));
+        });
+        if (order.deliveryTime) {
+          const deliveryTimeSelect = form.elements.deliveryTime;
+          if (deliveryTimeSelect && !Array.from(deliveryTimeSelect.options).some(option => option.value === order.deliveryTime)) {
+            const option = document.createElement("option");
+            option.value = order.deliveryTime;
+            option.textContent = formatDelivery(null, order.deliveryTime);
+            deliveryTimeSelect.appendChild(option);
+          }
+        }
         for (const [key, value] of Object.entries(order)) {
           if (form.elements[key]) form.elements[key].value = value;
         }
@@ -1595,11 +1925,20 @@
       function openOrderDetails(id) {
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser) return;
+        const detailsRenderVersion = ++orderDetailsRenderVersion;
 
         const details = document.getElementById("orderDetailsContent");
         const note = document.getElementById("orderDetailsNote");
         const isOwner = order.ownerId === currentUser.id;
         note.textContent = t(isOwner ? "ownOrderViewHint" : "sharedOrderViewHint");
+        const savedAt = order.createdAt || order.updatedAt;
+        const savedTimestamp = formatOrderSavedAt(savedAt);
+        document.getElementById("orderDetailsSerial").textContent = t("orderNumberLabel")
+          .replace("{serial}", order.serialNumber || "—");
+        document.getElementById("orderDetailsSavedDate").textContent = t("orderSavedDate")
+          .replace("{date}", savedAt ? savedTimestamp.date : formatDate(order.orderDate));
+        document.getElementById("orderDetailsSavedTime").textContent = t("orderSavedTime")
+          .replace("{time}", savedTimestamp.time);
         details.textContent = "";
 
         const sections = [
@@ -1617,7 +1956,7 @@
           {
             title: "eventDetails",
             fields: [
-              "partyDate", "visitDate", "partyType", "partyDateAdditional", "invitationCount",
+              "partyDate", "visitDate", "deliveryDate", "deliveryTime", "partyType", "partyDateAdditional", "invitationCount",
               "requirements", "tent", "partyEndDate", "price", "followUpDate", "status"
             ]
           }
@@ -1635,6 +1974,8 @@
               displayValue = option ? option.textContent.trim() : t(displayValue);
             } else if (control.type === "date") {
               displayValue = formatDate(displayValue);
+            } else if (control.type === "time") {
+              displayValue = formatDelivery(null, displayValue);
             }
 
             return { label: control.labels[0].textContent.trim(), value: displayValue };
@@ -1660,6 +2001,13 @@
             value.textContent = row.value;
             item.append(label, value);
             grid.appendChild(item);
+            if (language === "en" && containsArabicText(row.value)) {
+              value.textContent = t("orderTextTranslating");
+              translateOrderTextOnDevice(row.value).then(translatedText => {
+                if (detailsRenderVersion !== orderDetailsRenderVersion || language !== "en" || !value.isConnected) return;
+                value.textContent = translatedText;
+              });
+            }
           });
           sectionElement.appendChild(grid);
           details.appendChild(sectionElement);
@@ -1671,7 +2019,103 @@
           empty.textContent = t("noOrderDetails");
           details.appendChild(empty);
         }
+        if (Array.isArray(order.photos) && order.photos.length) {
+          const section = document.createElement("section");
+          section.className = "order-details-section";
+          const heading = document.createElement("h3");
+          heading.textContent = t("orderPhotosSection");
+          const photoList = document.createElement("div");
+          photoList.className = "order-photo-list";
+          section.append(heading, photoList);
+          details.appendChild(section);
+          Promise.all(order.photos.map(async photo => {
+            const { data, error } = await supabaseClient.storage.from("event-order-photos").createSignedUrl(photo.path, 3600);
+            if (error) throw error;
+            const link = document.createElement("a");
+            link.className = "order-photo-item";
+            link.href = data.signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener";
+            const image = document.createElement("img");
+            image.src = data.signedUrl;
+            image.alt = photo.name;
+            const caption = document.createElement("span");
+            caption.textContent = photo.name;
+            link.append(image, caption);
+            photoList.appendChild(link);
+          })).catch(error => {
+            console.error("Could not load order pictures:", error);
+            if (detailsRenderVersion === orderDetailsRenderVersion) showToast(t("photoUploadError"));
+          });
+        }
         document.getElementById("orderDetailsDialog").showModal();
+      }
+
+      async function renderOrderPhotoPreviews() {
+        const renderVersion = ++photoPreviewVersion;
+        orderPhotoPreviews.textContent = "";
+        const photos = retainedOrderPhotos.map((photo, index) => ({ photo, retainedIndex: index }));
+        const previews = await Promise.all(photos.map(async item => {
+          const { data, error } = await supabaseClient.storage.from("event-order-photos").createSignedUrl(item.photo.path, 3600);
+          if (error) throw error;
+          return { ...item, url: data.signedUrl };
+        }).concat(pendingOrderPhotoFiles.map((file, index) => Promise.resolve({
+          photo: { name: file.name },
+          pendingIndex: index,
+          url: URL.createObjectURL(file)
+        }))));
+        if (renderVersion !== photoPreviewVersion) {
+          previews.forEach(item => { if (item.pendingIndex !== undefined) URL.revokeObjectURL(item.url); });
+          return;
+        }
+        previews.forEach(item => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "photo-preview-item";
+          const image = document.createElement("img");
+          image.src = item.url;
+          image.alt = item.photo.name;
+          const name = document.createElement("span");
+          name.textContent = item.photo.name;
+          const remove = document.createElement("button");
+          remove.className = "button secondary";
+          remove.type = "button";
+          remove.dataset.removeOrderPhoto = String(item.retainedIndex !== undefined ? item.retainedIndex : `pending-${item.pendingIndex}`);
+          remove.textContent = t("removePhoto");
+          wrapper.append(image, name, remove);
+          orderPhotoPreviews.appendChild(wrapper);
+        });
+      }
+
+      async function uploadPendingOrderPhotos(orderId) {
+        const uploadedPhotos = [];
+        try {
+          for (const file of pendingOrderPhotoFiles) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+            const uniqueId = window.crypto && window.crypto.randomUUID
+              ? window.crypto.randomUUID()
+              : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+            const path = `${currentUser.id}/${orderId}/${uniqueId}-${safeName}`;
+            const { error } = await supabaseClient.storage.from("event-order-photos").upload(path, file, {
+              cacheControl: "3600",
+              contentType: file.type,
+              upsert: false
+            });
+            if (error) throw error;
+            uploadedPhotos.push({ path, name: file.name, contentType: file.type, size: file.size });
+          }
+        } catch (error) {
+          if (uploadedPhotos.length) {
+            const { error: cleanupError } = await supabaseClient.storage.from("event-order-photos")
+              .remove(uploadedPhotos.map(photo => photo.path));
+            if (cleanupError) console.error("Could not clean up incomplete order picture uploads:", cleanupError);
+          }
+          throw error;
+        }
+        return uploadedPhotos;
+      }
+
+      function removeOrderPhoto(paths) {
+        return supabaseClient.storage.from("event-order-photos").remove(paths);
       }
 
       function autosaveForm() {
@@ -1684,8 +2128,19 @@
         form.elements.id.value = id;
         const existingIndex = orders.findIndex(order => order.id === id);
         const previousOrder = existingIndex >= 0 ? orders[existingIndex] : null;
+        const orderDate = values.orderDate || (previousOrder && previousOrder.orderDate) || getCurrentOrderDate();
+        const serialNumber = values.serialNumber || (previousOrder && previousOrder.serialNumber) || "";
+        const createdAt = previousOrder && (previousOrder.createdAt || previousOrder.updatedAt) || new Date().toISOString();
+        values.orderDate = orderDate;
+        values.serialNumber = serialNumber;
+        form.elements.orderDate.value = orderDate;
+        form.elements.serialNumber.value = serialNumber;
         const order = {
           ...values,
+          photos: previousOrder && Array.isArray(previousOrder.photos) ? previousOrder.photos : [...retainedOrderPhotos],
+          orderDate,
+          serialNumber,
+          createdAt,
           id,
           ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
           updatedAt: new Date().toISOString(),
@@ -1702,6 +2157,12 @@
 
         render();
         document.getElementById("autosaveStatus").textContent = t(cloudReady ? "autoSavedCloud" : "autoSaved");
+        if (!serialNumber && !pendingOrderSerialAllocations.has(id)) {
+          requestOrderSerialNumber(id, orderDate).catch(error => {
+            console.error("Could not allocate a company-wide order number:", error);
+            showToast(t("serialNumberError"));
+          });
+        }
       }
 
       document.getElementById("newOrderButton").addEventListener("click", openNewOrder);
@@ -1710,6 +2171,7 @@
       const orderDetailsDialog = document.getElementById("orderDetailsDialog");
       document.getElementById("closeOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
       document.getElementById("dismissOrderDetailsButton").addEventListener("click", () => orderDetailsDialog.close());
+      document.getElementById("printOrderDetailsButton").addEventListener("click", () => window.print());
       function openReminderDialog() {
         renderReminderList();
         reminderDialog.showModal();
@@ -1896,28 +2358,168 @@
       refreshOrdersButton.addEventListener("click", refreshCloudOrders);
       form.addEventListener("input", autosaveForm);
       form.addEventListener("change", autosaveForm);
+      orderPhotoInput.addEventListener("change", () => {
+        const selectedFiles = Array.from(orderPhotoInput.files || []);
+        orderPhotoInput.value = "";
+        const validFiles = selectedFiles.filter(file => file.type.startsWith("image/") && file.size <= 5 * 1024 * 1024);
+        if (validFiles.length !== selectedFiles.length || retainedOrderPhotos.length + pendingOrderPhotoFiles.length + validFiles.length > 5) {
+          showToast(t("photoLimitError"));
+          return;
+        }
+        pendingOrderPhotoFiles.push(...validFiles);
+        renderOrderPhotoPreviews().catch(error => {
+          console.error("Could not show order picture previews:", error);
+          showToast(t("photoUploadError"));
+        });
+        autosaveForm();
+      });
+      orderPhotoPreviews.addEventListener("click", event => {
+        const button = event.target.closest("[data-remove-order-photo]");
+        if (!button) return;
+        const indexValue = button.dataset.removeOrderPhoto;
+        if (indexValue.startsWith("pending-")) pendingOrderPhotoFiles.splice(Number(indexValue.slice(8)), 1);
+        else retainedOrderPhotos.splice(Number(indexValue), 1);
+        renderOrderPhotoPreviews().catch(error => {
+          console.error("Could not refresh order picture previews:", error);
+          showToast(t("photoUploadError"));
+        });
+        autosaveForm();
+      });
 
-      form.addEventListener("submit", event => {
+      form.addEventListener("submit", async event => {
         event.preventDefault();
-        const values = Object.fromEntries(new FormData(form).entries());
-        if (values.status === "Draft") values.status = "Received";
-        const existingIndex = orders.findIndex(order => order.id === values.id);
-        const order = {
-          ...values,
-          id: values.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
-          updatedAt: new Date().toISOString()
-        };
-        if (existingIndex >= 0) orders[existingIndex] = order;
-        else orders.push(order);
-        if (!saveOrders()) return;
-        render();
-        dialog.close();
-        showToast(existingIndex >= 0 ? t("orderUpdated") : t("orderSaved"));
-        checkPartyReminders();
+        const shouldPrint = event.submitter && event.submitter.id === "printOrderButton";
+        if (form.dataset.saving === "true") return;
+        form.dataset.saving = "true";
+        const submitButtons = Array.from(form.querySelectorAll('button[type="submit"]'));
+        submitButtons.forEach(button => { button.disabled = true; });
+        try {
+          const values = Object.fromEntries(new FormData(form).entries());
+          if (values.status === "Draft") values.status = "Received";
+          const orderId = values.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          values.id = orderId;
+          form.elements.id.value = orderId;
+          const existingIndex = orders.findIndex(order => order.id === orderId);
+          const existingOrder = existingIndex >= 0 ? orders[existingIndex] : null;
+          const previousPhotos = existingOrder && Array.isArray(existingOrder.photos) ? existingOrder.photos : [];
+          const orderDate = values.orderDate || (existingOrder && existingOrder.orderDate) || getCurrentOrderDate();
+          const createdAt = existingOrder && (existingOrder.createdAt || existingOrder.updatedAt) || new Date().toISOString();
+          let serialNumber = values.serialNumber || (existingOrder && existingOrder.serialNumber);
+          if (!serialNumber) {
+            try {
+              serialNumber = await requestOrderSerialNumber(orderId, orderDate);
+            } catch (error) {
+              console.error("Could not allocate a company-wide order number:", error);
+              showToast(t("serialNumberError"));
+              return;
+            }
+          }
+          let newPhotos;
+          try {
+            newPhotos = await uploadPendingOrderPhotos(orderId);
+          } catch (error) {
+            console.error("Could not upload order pictures:", error);
+            showToast(t("photoUploadError"));
+            return;
+          }
+          const photos = [...retainedOrderPhotos, ...newPhotos];
+          if (photos.length > 5) {
+            showToast(t("photoLimitError"));
+            return;
+          }
+          form.elements.orderDate.value = orderDate;
+          form.elements.serialNumber.value = serialNumber;
+          const order = {
+            ...values,
+            photos,
+            orderDate,
+            serialNumber,
+            createdAt,
+            id: orderId,
+            ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
+            updatedAt: new Date().toISOString()
+          };
+          if (existingIndex >= 0) orders[existingIndex] = order;
+          else orders.push(order);
+          if (!saveOrders()) return;
+          pendingOrderPhotoFiles = [];
+          retainedOrderPhotos = photos;
+          renderOrderPhotoPreviews().catch(error => {
+            console.error("Could not refresh saved order picture previews:", error);
+            showToast(t("photoUploadError"));
+          });
+          const retainedPhotoPaths = new Set(photos.map(photo => photo.path));
+          const removedPhotos = previousPhotos.filter(photo => !retainedPhotoPaths.has(photo.path));
+          if (removedPhotos.length) {
+            try {
+              const { error } = await removeOrderPhoto(removedPhotos.map(photo => photo.path));
+              if (error) {
+                console.error("Could not remove deleted order pictures:", error);
+                showToast(t("photoUploadError"));
+              }
+            } catch (error) {
+              console.error("Could not remove deleted order pictures:", error);
+              showToast(t("photoUploadError"));
+            }
+          }
+          render();
+          dialog.close();
+          showToast(existingIndex >= 0 ? t("orderUpdated") : t("orderSaved"));
+          checkPartyReminders();
+          if (shouldPrint) {
+            openOrderDetails(order.id);
+            window.setTimeout(() => window.print(), 0);
+          }
+        } finally {
+          delete form.dataset.saving;
+          submitButtons.forEach(button => { button.disabled = false; });
+        }
       });
 
       list.addEventListener("click", async event => {
+        const translateRequirementButton = event.target.closest("[data-translate-requirement]");
+        if (translateRequirementButton) {
+          const order = orders.find(item => item.id === translateRequirementButton.dataset.translateRequirement);
+          const requirementText = translateRequirementButton.closest("td").querySelector("[data-requirement-text]");
+          if (!order || !requirementText) return;
+
+          const originalText = String(order.requirements || "—");
+          const requirementsContainer = requirementText.closest(".requirements-text");
+          if (translateRequirementButton.dataset.translated === "true") {
+            requirementText.textContent = originalText;
+            requirementsContainer.title = originalText;
+            requirementsContainer.classList.remove("translated");
+            delete translateRequirementButton.dataset.translated;
+            translateRequirementButton.textContent = t("translate");
+            return;
+          }
+
+          translateRequirementButton.disabled = true;
+          requirementText.textContent = t("orderTextTranslating");
+          try {
+            const translatedText = await translateOrderTextOnDevice(originalText);
+            if (!translateRequirementButton.isConnected || !requirementText.isConnected) return;
+            if (translatedText === originalText || containsArabicText(translatedText)) {
+              requirementText.textContent = originalText;
+              return;
+            }
+            requirementText.textContent = translatedText;
+            requirementsContainer.title = translatedText;
+            requirementsContainer.classList.add("translated");
+            translateRequirementButton.dataset.translated = "true";
+            translateRequirementButton.textContent = t("showOriginal");
+          } catch (error) {
+            console.error("Could not translate requirement description:", error);
+            if (translateRequirementButton.isConnected && requirementText.isConnected) {
+              requirementText.textContent = originalText;
+              showToast(t("orderTranslationFailed"));
+            }
+          } finally {
+            if (translateRequirementButton.isConnected) translateRequirementButton.disabled = false;
+          }
+          return;
+        }
+
         const viewButton = event.target.closest("[data-view]");
         const editButton = event.target.closest("[data-edit]");
         const deleteButton = event.target.closest("[data-delete]");
