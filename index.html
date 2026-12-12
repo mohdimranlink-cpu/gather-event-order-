@@ -383,6 +383,7 @@
       #orderDetailsDialog .order-details-body { padding: 0; }
 
       body.print-order-list { page: order-list; }
+      body.print-order-list:lang(ar) { page: order-list-ar; }
       body.print-order-list > :not(#appShell) { display: none !important; }
       body.print-order-list #appShell { display: block !important; }
       body.print-order-list #appShell > .topbar,
@@ -402,7 +403,24 @@
       body.print-order-list .report-table tbody tr { break-inside: avoid; }
       body.print-order-list .report-requirements { overflow-wrap: anywhere; white-space: pre-wrap; }
     }
-    @page order-list { size: landscape; margin: 12mm; }
+    @page order-list {
+      size: landscape;
+      margin: 12mm;
+      @bottom-right {
+        color: #555;
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 8pt;
+      }
+    }
+    @page order-list-ar {
+      size: landscape;
+      margin: 12mm;
+      @bottom-left {
+        color: #555;
+        content: "الصفحة " counter(page) " من " counter(pages);
+        font-size: 8pt;
+      }
+    }
   </style>
 </head>
 <body>
