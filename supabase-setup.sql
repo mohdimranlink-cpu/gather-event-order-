@@ -83,6 +83,48 @@ begin
 end
 $$;
 
+-- Each opted-in browser or installed PWA registers its own push endpoint.
+create table if not exists public.event_push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  language text not null default 'en' check (language in ('en', 'ar')),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.event_push_subscriptions enable row level security;
+grant select, insert, update, delete on public.event_push_subscriptions to authenticated;
+
+drop policy if exists "Employees can view their own push subscriptions" on public.event_push_subscriptions;
+create policy "Employees can view their own push subscriptions"
+on public.event_push_subscriptions
+for select
+to authenticated
+using ((select auth.uid()) = user_id);
+
+drop policy if exists "Employees can create their own push subscriptions" on public.event_push_subscriptions;
+create policy "Employees can create their own push subscriptions"
+on public.event_push_subscriptions
+for insert
+to authenticated
+with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Employees can update their own push subscriptions" on public.event_push_subscriptions;
+create policy "Employees can update their own push subscriptions"
+on public.event_push_subscriptions
+for update
+to authenticated
+using ((select auth.uid()) = user_id)
+with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Employees can delete their own push subscriptions" on public.event_push_subscriptions;
+create policy "Employees can delete their own push subscriptions"
+on public.event_push_subscriptions
+for delete
+to authenticated
+using ((select auth.uid()) = user_id);
+
 -- Allocate company-wide, date-based order numbers atomically across employees.
 create table if not exists public.event_order_serials (
   order_date date primary key,

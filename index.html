@@ -804,7 +804,9 @@
           partyReminderMessage: "{customer}: {dateLabel} — {timing} ({date}).",
           teamOrderNotificationTitle: "New team order",
           teamOrderNotificationMessage: "{customer}: {event}",
-          reminderAlertsEnabled: "Sound, order, and reminder notifications are enabled.",
+          reminderAlertsEnabled: "This device is enabled for team order and event reminder notifications, including when the app is closed.",
+          pushSubscriptionError: "Browser alerts are enabled, but background team notifications could not be set up. Check your connection and Supabase push configuration.",
+          backgroundPushUnsupported: "Browser alerts are enabled, but this device does not support background push. Keep the app open for order alerts.",
           reminderPermissionDenied: "Sound is enabled, but browser notifications, including order alerts, are blocked. Check your browser settings.",
           reminderNotificationsUnsupported: "This browser does not support system notifications. In-app alerts will still appear.",
           reminderAudioUnavailable: "Could not enable reminder sound in this browser.",
@@ -941,7 +943,9 @@
           partyReminderMessage: "{customer}: {dateLabel} — {timing} ({date}).",
           teamOrderNotificationTitle: "طلب جديد للفريق",
           teamOrderNotificationMessage: "{customer}: {event}",
-          reminderAlertsEnabled: "تم تفعيل الصوت وإشعارات الطلبات والتذكيرات.",
+          reminderAlertsEnabled: "تم تفعيل هذا الجهاز لإشعارات طلبات الفريق وتذكيرات المناسبات، حتى عند إغلاق التطبيق.",
+          pushSubscriptionError: "تم تفعيل إشعارات المتصفح، لكن تعذّر إعداد إشعارات الفريق في الخلفية. تحقق من الاتصال وإعدادات الإشعارات في Supabase.",
+          backgroundPushUnsupported: "تم تفعيل إشعارات المتصفح، لكن هذا الجهاز لا يدعم الإشعارات الفورية في الخلفية. أبقِ التطبيق مفتوحًا لتلقي تنبيهات الطلبات.",
           reminderPermissionDenied: "تم تفعيل الصوت، لكن إشعارات المتصفح، بما فيها إشعارات الطلبات، محظورة. تحقق من إعدادات المتصفح.",
           reminderNotificationsUnsupported: "هذا المتصفح لا يدعم إشعارات النظام. ستظل التنبيهات داخل التطبيق ظاهرة.",
           reminderAudioUnavailable: "تعذّر تفعيل صوت التذكير في هذا المتصفح.",
@@ -1700,11 +1704,57 @@
         }
         try {
           const permission = await permissionRequest;
-          showToast(permission === "granted" ? t("reminderAlertsEnabled") : t("reminderPermissionDenied"));
+          if (permission !== "granted") {
+            showToast(t("reminderPermissionDenied"));
+            return;
+          }
+          if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+            showToast(t("backgroundPushUnsupported"));
+            return;
+          }
+          await registerTeamPushSubscription();
+          showToast(t("reminderAlertsEnabled"));
         } catch (error) {
-          console.error("Could not enable browser notifications:", error);
-          showToast(t("reminderPermissionDenied"));
+          console.error("Could not enable browser push notifications:", error);
+          showToast(t("pushSubscriptionError"));
         }
+      }
+
+      function decodeApplicationServerKey(value) {
+        const padded = value + "=".repeat((4 - value.length % 4) % 4);
+        const base64 = padded.replace(/-/g, "+").replace(/_/g, "/");
+        return Uint8Array.from(window.atob(base64), character => character.charCodeAt(0));
+      }
+
+      async function registerTeamPushSubscription() {
+        if (!currentUser || !supabaseClient) throw new Error("An authenticated employee is required.");
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/order-push`, {
+          headers: { apikey: SUPABASE_ANON_KEY }
+        });
+        if (!response.ok) throw new Error(`Could not load the push public key (${response.status}).`);
+        const { publicKey } = await response.json();
+        if (typeof publicKey !== "string" || !publicKey) throw new Error("The push public key is missing.");
+
+        const registration = await notificationServiceWorkerPromise;
+        if (!registration || !registration.pushManager) throw new Error("The notification service worker is unavailable.");
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeApplicationServerKey(publicKey)
+          });
+        }
+        const keys = subscription.toJSON().keys;
+        if (!keys || !keys.p256dh || !keys.auth) throw new Error("The browser returned an incomplete push subscription.");
+
+        const { error } = await supabaseClient.from("event_push_subscriptions").upsert({
+          endpoint: subscription.endpoint,
+          user_id: currentUser.id,
+          p256dh: keys.p256dh,
+          auth: keys.auth,
+          language
+        }, { onConflict: "endpoint" });
+        if (error) throw error;
       }
 
       function getISOWeekInputValue(date) {

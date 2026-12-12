@@ -6,6 +6,22 @@ self.addEventListener("activate", event => {
   event.waitUntil(self.clients.claim());
 });
 
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (error) {
+    console.error("Could not parse a team order push notification:", error);
+  }
+  event.waitUntil(self.registration.showNotification(payload.title || "New team order", {
+    body: payload.body || "A staff member saved an order.",
+    icon: "./app-icon-192.png",
+    badge: "./app-icon-192.png",
+    tag: payload.tag || "team-order",
+    data: { url: self.registration.scope }
+  }));
+});
+
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
@@ -16,6 +32,6 @@ self.addEventListener("notificationclick", event => {
         return;
       }
     }
-    await self.clients.openWindow(self.registration.scope);
+    await self.clients.openWindow(event.notification.data && event.notification.data.url || self.registration.scope);
   })());
 });
