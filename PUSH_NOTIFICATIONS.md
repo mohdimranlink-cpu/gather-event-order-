@@ -33,4 +33,4 @@ The app can send a system notification to every staff device that has enabled no
 
 Each employee signs in on each device, opens **Reminders**, selects **Enable order and reminder notifications**, and allows notifications in the browser or operating system. On iPhone and iPad, install the app to the Home Screen first; Web Push requires iOS/iPadOS 16.4 or newer. Keep browser/OS notifications enabled for this site.
 
-The existing in-app live alerts still work while the app is open. Background push delivery depends on the device's browser/OS support and notification permission.
+In-app live alerts still appear while the app is open. System order notifications come from push delivery, avoiding a second system alert from the live connection. Push delivery depends on the device's browser/OS support and notification permission.

@@ -1401,11 +1401,6 @@
                 .replace("{customer}", order.customer || t("customer"))
                 .replace("{event}", order.partyType || t("event"));
               showToast(message);
-              showSystemNotification(
-                t("teamOrderNotificationTitle"),
-                message,
-                `order-${order.id}-${order.updatedAt}`
-              );
             }, 900);
             orderNotificationTimers.set(order.id, timer);
           })
