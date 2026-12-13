@@ -1,6 +1,6 @@
 # Team order push notifications
 
-The app can send a system notification to every staff device that has enabled notifications, even when the app is closed. Push delivery needs a one-time Supabase setup, and each staff member must enable notifications separately on each phone or computer.
+The app can send a system notification to every staff device that has enabled notifications, even when the app is closed. Notifications are sent only when an employee submits an order with **Save order**; draft autosaves and other order updates do not send team alerts. Push delivery needs a one-time Supabase setup, and each staff member must enable notifications separately on each phone or computer.
 
 ## Supabase setup
 

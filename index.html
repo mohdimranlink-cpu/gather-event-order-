@@ -802,13 +802,13 @@
           reminderToday: "Party is today",
           partyReminderTitle: "Party coming up",
           partyReminderMessage: "{customer}: {dateLabel} — {timing} ({date}).",
-          teamOrderNotificationTitle: "New team order",
+          teamOrderNotificationTitle: "Gather Orders: New team order",
           teamOrderNotificationMessage: "{customer}: {event}",
           reminderAlertsEnabled: "This device is enabled for team order and event reminder notifications, including when the app is closed.",
           pushSubscriptionError: "Browser alerts are enabled, but background team notifications could not be set up. Check your connection and Supabase push configuration.",
           backgroundPushUnsupported: "Browser alerts are enabled, but this device does not support background push. Keep the app open for order alerts.",
           reminderPermissionDenied: "Sound is enabled, but browser notifications, including order alerts, are blocked. Check your browser settings.",
-          reminderNotificationsUnsupported: "This browser does not support system notifications. In-app alerts will still appear.",
+          reminderNotificationsUnsupported: "System notifications aren't available here. On iPhone or iPad, add Gather Orders to the Home Screen, open it from its icon, and use iOS/iPadOS 16.4 or newer. In-app alerts will still appear.",
           reminderAudioUnavailable: "Could not enable reminder sound in this browser.",
           liveOrderNotificationsUnavailable: "Live order notifications are unavailable. Ask the administrator to run supabase-setup.sql.",
           reminderHistoryError: "Could not load saved reminder history. A reminder may appear again after reloading.",
@@ -941,13 +941,13 @@
           reminderToday: "المناسبة اليوم",
           partyReminderTitle: "مناسبة قريبة",
           partyReminderMessage: "{customer}: {dateLabel} — {timing} ({date}).",
-          teamOrderNotificationTitle: "طلب جديد للفريق",
+          teamOrderNotificationTitle: "Gather Orders: طلب جديد للفريق",
           teamOrderNotificationMessage: "{customer}: {event}",
           reminderAlertsEnabled: "تم تفعيل هذا الجهاز لإشعارات طلبات الفريق وتذكيرات المناسبات، حتى عند إغلاق التطبيق.",
           pushSubscriptionError: "تم تفعيل إشعارات المتصفح، لكن تعذّر إعداد إشعارات الفريق في الخلفية. تحقق من الاتصال وإعدادات الإشعارات في Supabase.",
           backgroundPushUnsupported: "تم تفعيل إشعارات المتصفح، لكن هذا الجهاز لا يدعم الإشعارات الفورية في الخلفية. أبقِ التطبيق مفتوحًا لتلقي تنبيهات الطلبات.",
           reminderPermissionDenied: "تم تفعيل الصوت، لكن إشعارات المتصفح، بما فيها إشعارات الطلبات، محظورة. تحقق من إعدادات المتصفح.",
-          reminderNotificationsUnsupported: "هذا المتصفح لا يدعم إشعارات النظام. ستظل التنبيهات داخل التطبيق ظاهرة.",
+          reminderNotificationsUnsupported: "إشعارات النظام غير متاحة هنا. على iPhone أو iPad، أضف Gather Orders إلى الشاشة الرئيسية وافتحه من أيقونته، مع استخدام iOS/iPadOS 16.4 أو أحدث. ستظل التنبيهات داخل التطبيق ظاهرة.",
           reminderAudioUnavailable: "تعذّر تفعيل صوت التذكير في هذا المتصفح.",
           liveOrderNotificationsUnavailable: "إشعارات الطلبات المباشرة غير متاحة. اطلب من المسؤول تشغيل supabase-setup.sql.",
           reminderHistoryError: "تعذّر تحميل سجل التذكيرات المحفوظ. قد يظهر التذكير مجددًا بعد إعادة تحميل الصفحة.",
@@ -1103,6 +1103,7 @@
       let supabaseClient = null;
       let cloudReady = false;
       let cloudSaveTimer = null;
+      const pendingOrderNotificationIds = new Set();
       let currentUser = null;
       let passwordRecoveryActive = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
 
@@ -1208,32 +1209,41 @@
         render();
       }
 
-      function saveOrders(sync = true) {
+      function saveOrders(sync = true, notificationOrderId = null) {
         if (!cloudConfigured || !cloudReady || !currentUser) {
           console.error("Cannot save orders without an authenticated company account.");
           showToast(cloudConfigured ? t("cloudSaveError") : t("cloudNotConfigured"));
           return false;
         }
-        if (sync) queueCloudSave();
+        if (sync) queueCloudSave(notificationOrderId);
         return true;
       }
 
-      function queueCloudSave() {
+      function queueCloudSave(notificationOrderId = null) {
+        if (notificationOrderId) pendingOrderNotificationIds.add(notificationOrderId);
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer = setTimeout(async () => {
           cloudSaveTimer = null;
-          await pushCloudOrders();
+          const orderIdsToNotify = new Set(pendingOrderNotificationIds);
+          if (await pushCloudOrders(orderIdsToNotify)) {
+            orderIdsToNotify.forEach(orderId => pendingOrderNotificationIds.delete(orderId));
+          }
         }, 700);
       }
 
-      async function pushCloudOrders() {
+      async function pushCloudOrders(notificationOrderIds = new Set()) {
         if (!cloudReady || !currentUser || !orders.length) return true;
-        const records = orders.filter(order => order.ownerId === currentUser.id).map(order => ({
-          id: order.id,
-          owner_id: order.ownerId,
-          data: order,
-          updated_at: order.updatedAt || new Date().toISOString()
-        }));
+        const records = orders.filter(order => order.ownerId === currentUser.id).map(order => {
+          const data = { ...order };
+          delete data._notifyTeam;
+          if (notificationOrderIds.has(order.id)) data._notifyTeam = true;
+          return {
+            id: order.id,
+            owner_id: order.ownerId,
+            data,
+            updated_at: order.updatedAt || new Date().toISOString()
+          };
+        });
         if (!records.length) return true;
         try {
           const { error } = await supabaseClient.from("event_orders").upsert(records, { onConflict: "id" });
@@ -1307,10 +1317,12 @@
       }
 
       async function refreshCloudOrders() {
-        if (cloudSaveTimer) {
+        if (cloudSaveTimer || pendingOrderNotificationIds.size) {
           clearTimeout(cloudSaveTimer);
           cloudSaveTimer = null;
-          if (!(await pushCloudOrders())) return;
+          const orderIdsToNotify = new Set(pendingOrderNotificationIds);
+          if (!(await pushCloudOrders(orderIdsToNotify))) return;
+          orderIdsToNotify.forEach(orderId => pendingOrderNotificationIds.delete(orderId));
         }
         try {
           const cloudState = await fetchCloudState();
@@ -1363,8 +1375,11 @@
             }
             if (!currentUser) return;
 
+            const orderData = { ...row.data };
+            const shouldNotifyTeam = orderData._notifyTeam === true;
+            delete orderData._notifyTeam;
             const order = {
-              ...row.data,
+              ...orderData,
               id: row.id,
               ownerId: row.owner_id,
               updatedAt: row.updated_at || row.data.updatedAt || ""
@@ -1374,6 +1389,7 @@
             orders = orders.filter(existing => existing.id !== order.id);
             orders.push(order);
             render();
+            if (!shouldNotifyTeam) return;
 
             const existingTimer = orderNotificationTimers.get(order.id);
             if (existingTimer) clearTimeout(existingTimer);
@@ -2801,7 +2817,7 @@
           };
           if (existingIndex >= 0) orders[existingIndex] = order;
           else orders.push(order);
-          if (!saveOrders()) return;
+          if (!saveOrders(true, orderId)) return;
           pendingOrderPhotoFiles = [];
           retainedOrderPhotos = photos;
           renderOrderPhotoPreviews().catch(error => {

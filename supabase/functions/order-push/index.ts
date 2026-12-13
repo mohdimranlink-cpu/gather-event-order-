@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
 };
 
-function jsonResponse(body, status = 200) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" }
@@ -59,7 +59,7 @@ Deno.serve(async request => {
   }
 
   const record = event.record;
-  if (!record || !record.id || !record.data || record.data._deleted) {
+  if (!record || !record.id || !record.data || record.data._deleted || record.data._notifyTeam !== true) {
     return jsonResponse({ ignored: true });
   }
 
@@ -81,7 +81,7 @@ Deno.serve(async request => {
     const customer = String(order.customer || (isArabic ? "عميل" : "Customer")).slice(0, 100);
     const eventName = String(order.partyType || (isArabic ? "مناسبة" : "Event")).slice(0, 100);
     const payload = JSON.stringify({
-      title: isArabic ? "طلب جديد للفريق" : "New team order",
+      title: isArabic ? "Gather Orders: طلب جديد للفريق" : "Gather Orders: New team order",
       body: `${customer}: ${eventName}`,
       tag: `order-${record.id}-${record.updated_at || Date.now()}`
     });
@@ -91,6 +91,7 @@ Deno.serve(async request => {
         endpoint: subscription.endpoint,
         keys: { p256dh: subscription.p256dh, auth: subscription.auth }
       }, payload, { TTL: 86400 });
+      return true;
     } catch (error) {
       const statusCode = error && typeof error === "object" && "statusCode" in error
         ? error.statusCode
@@ -101,16 +102,37 @@ Deno.serve(async request => {
           .delete()
           .eq("endpoint", subscription.endpoint);
         if (deleteError) console.error("Could not remove an expired push subscription:", deleteError);
-        return;
+        return false;
       }
       throw error;
     }
   }));
 
-  const failed = results.filter(result => result.status === "rejected");
-  if (failed.length) console.error(`Could not deliver ${failed.length} team push notification(s).`);
+  const sent = results.filter(result => result.status === "fulfilled" && result.value).length;
+  const expired = results.filter(result => result.status === "fulfilled" && !result.value).length;
+  const failures = results.flatMap((result, index) => {
+    if (result.status !== "rejected") return [];
+    const reason = result.reason;
+    const statusCode = reason && typeof reason === "object" && "statusCode" in reason
+      ? reason.statusCode
+      : undefined;
+    const message = reason && typeof reason === "object" && "message" in reason
+      ? reason.message
+      : String(reason);
+    return [{ subscription: index + 1, statusCode, message }];
+  });
+  console.log(JSON.stringify({
+    event: "order-push-delivery",
+    subscriptions: results.length,
+    sent,
+    expired,
+    failed: failures.length
+  }));
+  if (failures.length) console.error("Order push delivery failures:", failures);
   return jsonResponse({
-    sent: results.length - failed.length,
-    failed: failed.length
+    subscriptions: results.length,
+    sent,
+    expired,
+    failed: failures.length
   });
 });

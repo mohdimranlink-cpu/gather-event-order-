@@ -95,6 +95,7 @@ create table if not exists public.event_push_subscriptions (
 
 alter table public.event_push_subscriptions enable row level security;
 grant select, insert, update, delete on public.event_push_subscriptions to authenticated;
+grant select, delete on public.event_push_subscriptions to service_role;
 
 drop policy if exists "Employees can view their own push subscriptions" on public.event_push_subscriptions;
 create policy "Employees can view their own push subscriptions"

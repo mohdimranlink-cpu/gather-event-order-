@@ -13,7 +13,7 @@ self.addEventListener("push", event => {
   } catch (error) {
     console.error("Could not parse a team order push notification:", error);
   }
-  event.waitUntil(self.registration.showNotification(payload.title || "New team order", {
+  event.waitUntil(self.registration.showNotification(payload.title || "Gather Orders: New team order", {
     body: payload.body || "A staff member saved an order.",
     icon: "./app-icon-192.png",
     badge: "./app-icon-192.png",
