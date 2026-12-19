@@ -886,6 +886,7 @@
           noOrders: "No orders yet", addFirstOrder: "Add your first order to get started.",
           noMatches: "No matching orders", tryAnotherSearch: "Try another search or status filter.",
           edit: "Edit",
+          submittedOrderReadOnly: "This order has been saved and can no longer be edited.",
           loadError: "Couldn't load saved orders. Check browser storage.",
           saveError: "Couldn't save. Your browser storage may be full or disabled.",
           orderUpdated: "Order updated", orderSaved: "Order saved",
@@ -1024,6 +1025,7 @@
           noOrders: "لا توجد طلبات بعد", addFirstOrder: "أضف أول طلب للبدء.",
           noMatches: "لا توجد طلبات مطابقة", tryAnotherSearch: "جرّب البحث أو التصفية بحالة أخرى.",
           edit: "تعديل",
+          submittedOrderReadOnly: "تم حفظ هذا الطلب ولا يمكن تعديله بعد الآن.",
           loadError: "تعذّر تحميل الطلبات المحفوظة. تحقق من مساحة تخزين المتصفح.",
           saveError: "تعذّر الحفظ. قد تكون مساحة تخزين المتصفح ممتلئة أو غير مفعّلة.",
           orderUpdated: "تم تحديث الطلب", orderSaved: "تم حفظ الطلب",
@@ -1253,7 +1255,10 @@
 
       async function pushCloudOrders(notificationOrderIds = new Set()) {
         if (!cloudReady || !currentUser || !orders.length) return true;
-        const records = orders.filter(order => order.ownerId === currentUser.id).map(order => {
+        const records = orders.filter(order =>
+          order.ownerId === currentUser.id &&
+          (order.status === "Draft" || notificationOrderIds.has(order.id))
+        ).map(order => {
           const data = { ...order };
           delete data._notifyTeam;
           if (notificationOrderIds.has(order.id)) data._notifyTeam = true;
@@ -1272,7 +1277,12 @@
           return true;
         } catch (error) {
           console.error("Could not save employee orders:", error);
-          showToast(t("cloudSaveError"));
+          const message = error && typeof error === "object" && "message" in error
+            ? String(error.message)
+            : String(error);
+          showToast(/submitted orders cannot be edited/i.test(message)
+            ? t("submittedOrderReadOnly")
+            : t("cloudSaveError"));
           return false;
         }
       }
@@ -2123,12 +2133,25 @@
 
       function getEmployeeName() {
         const metadata = currentUser && currentUser.user_metadata;
-        if (!metadata) return "";
-        return [metadata.first_name, metadata.last_name]
-          .filter(name => typeof name === "string")
-          .map(name => name.trim())
-          .filter(Boolean)
-          .join(" ");
+        if (metadata) {
+          const nameParts = [
+            metadata.first_name || metadata.firstName || metadata.given_name,
+            metadata.last_name || metadata.lastName || metadata.family_name
+          ].filter(name => typeof name === "string")
+            .map(name => name.trim())
+            .filter(Boolean);
+          if (nameParts.length) return nameParts.join(" ");
+
+          for (const name of [metadata.full_name, metadata.fullName, metadata.name, metadata.display_name]) {
+            if (typeof name === "string" && name.trim()) return name.trim();
+          }
+        }
+
+        const previousOrder = orders.find(order =>
+          currentUser && order.ownerId === currentUser.id &&
+          typeof order.employee === "string" && order.employee.trim()
+        );
+        return previousOrder ? previousOrder.employee.trim() : "";
       }
 
       function getOrderSortTime(order) {
@@ -2259,6 +2282,10 @@
       function editOrder(id) {
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser || order.ownerId !== currentUser.id) return;
+        if (order.status !== "Draft") {
+          showToast(t("submittedOrderReadOnly"));
+          return;
+        }
         form.reset();
         retainedOrderPhotos = Array.isArray(order.photos) ? [...order.photos] : [];
         pendingOrderPhotoFiles = [];
@@ -2303,7 +2330,9 @@
         const details = document.getElementById("orderDetailsContent");
         const note = document.getElementById("orderDetailsNote");
         const isOwner = order.ownerId === currentUser.id;
-        note.textContent = t(isOwner ? "ownOrderViewHint" : "sharedOrderViewHint");
+        note.textContent = order.status === "Draft"
+          ? t(isOwner ? "ownOrderViewHint" : "sharedOrderViewHint")
+          : t("submittedOrderReadOnly");
         const savedAt = order.createdAt || order.updatedAt;
         const savedTimestamp = formatOrderSavedAt(savedAt);
         document.getElementById("orderDetailsSerial").textContent = t("orderNumberLabel")
@@ -2492,6 +2521,12 @@
       }
 
       function autosaveForm() {
+        const existingOrder = orders.find(order => order.id === form.elements.id.value);
+        if (form.dataset.isNew === "false" && existingOrder && existingOrder.status !== "Draft") {
+          dialog.close();
+          showToast(t("submittedOrderReadOnly"));
+          return;
+        }
         const values = Object.fromEntries(new FormData(form).entries());
         const hasDetails = Object.entries(values).some(([key, value]) => key !== "id" && String(value).trim() !== "");
         if (!hasDetails) return;
@@ -2791,6 +2826,10 @@
           form.elements.id.value = orderId;
           const existingIndex = orders.findIndex(order => order.id === orderId);
           const existingOrder = existingIndex >= 0 ? orders[existingIndex] : null;
+          if (existingOrder && existingOrder.status !== "Draft") {
+            showToast(t("submittedOrderReadOnly"));
+            return;
+          }
           const previousPhotos = existingOrder && Array.isArray(existingOrder.photos) ? existingOrder.photos : [];
           const orderDate = values.orderDate || (existingOrder && existingOrder.orderDate) || getCurrentOrderDate();
           const createdAt = existingOrder && (existingOrder.createdAt || existingOrder.updatedAt) || new Date().toISOString();

@@ -61,6 +61,27 @@ to authenticated
 using ((select auth.uid()) = owner_id)
 with check ((select auth.uid()) = owner_id);
 
+create or replace function public.prevent_submitted_event_order_updates()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if lower(coalesce(old.data ->> 'status', 'received')) <> 'draft' then
+    raise exception 'Submitted orders cannot be edited.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.prevent_submitted_event_order_updates() from public, anon, authenticated;
+drop trigger if exists prevent_submitted_event_order_updates on public.event_orders;
+create trigger prevent_submitted_event_order_updates
+before update on public.event_orders
+for each row
+execute function public.prevent_submitted_event_order_updates();
+
 -- Allow signed-in app sessions to receive live order changes through Supabase Realtime.
 do $$
 begin
