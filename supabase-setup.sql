@@ -22,7 +22,8 @@ drop function if exists public.lock_event_order_after_submission();
 
 alter table public.event_orders enable row level security;
 
-grant select, insert, update on public.event_orders to authenticated;
+grant select, insert on public.event_orders to authenticated;
+revoke update on public.event_orders from public, anon, authenticated;
 revoke delete on public.event_orders from authenticated;
 
 -- Remove any older permissive policies: PostgreSQL combines permissive
@@ -54,33 +55,26 @@ for insert
 to authenticated
 with check ((select auth.uid()) = owner_id);
 
-create policy "Employees can update their own event orders"
-on public.event_orders
-for update
-to authenticated
-using ((select auth.uid()) = owner_id)
-with check ((select auth.uid()) = owner_id);
+drop trigger if exists prevent_submitted_event_order_updates on public.event_orders;
+drop function if exists public.prevent_submitted_event_order_updates();
 
-create or replace function public.prevent_submitted_event_order_updates()
+create or replace function public.prevent_event_order_updates()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if lower(coalesce(old.data ->> 'status', 'received')) <> 'draft' then
-    raise exception 'Submitted orders cannot be edited.'
-      using errcode = '42501';
-  end if;
-  return new;
+  raise exception 'Event orders cannot be edited after creation.'
+    using errcode = '42501';
 end;
 $$;
 
-revoke all on function public.prevent_submitted_event_order_updates() from public, anon, authenticated;
-drop trigger if exists prevent_submitted_event_order_updates on public.event_orders;
-create trigger prevent_submitted_event_order_updates
+revoke all on function public.prevent_event_order_updates() from public, anon, authenticated;
+drop trigger if exists prevent_event_order_updates on public.event_orders;
+create trigger prevent_event_order_updates
 before update on public.event_orders
 for each row
-execute function public.prevent_submitted_event_order_updates();
+execute function public.prevent_event_order_updates();
 
 -- Allow signed-in app sessions to receive live order changes through Supabase Realtime.
 do $$

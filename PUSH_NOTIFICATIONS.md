@@ -1,8 +1,8 @@
 # Team order push notifications
 
-The app can send a system notification to every staff device that has enabled notifications, even when the app is closed. Notifications are sent only for the specific order an employee submits with **Save order**; draft autosaves and other order updates do not send team alerts. Only one order alert is kept in the notification tray at a time: saving another order replaces the previous alert. Push delivery needs a one-time Supabase setup, and each staff member must enable notifications separately on each phone or computer.
+The app can send a system notification to every staff device that has enabled notifications, even when the app is closed. Notifications are sent only for the specific order an employee submits with **Save order**. Only one order alert is kept in the notification tray at a time: saving another order replaces the previous alert. Push delivery needs a one-time Supabase setup, and each staff member must enable notifications separately on each phone or computer.
 
-Employees can edit draft orders only. After **Save order**, an order cannot be edited or deleted by employees. Run the updated `supabase-setup.sql` on existing installations to apply the database restrictions.
+Employees cannot edit or delete orders. Order details are saved only when **Save order** is selected. Run the updated `supabase-setup.sql` on existing installations to apply the database restrictions.
 
 ## Supabase setup
 

@@ -848,7 +848,7 @@
           reportDate: "Date", reportWeek: "Week", reportMonth: "Month", reportOrderCount: "Orders",
           savedDateColumn: "Saved date", savedTimeColumn: "Saved time", unknownSavedDate: "Date unavailable",
           newEventOrder: "New event order", editEventOrder: "Edit event order",
-          autoSaveHint: "Changes save automatically on this device.",
+          autoSaveHint: "Order details are saved when you select Save order.",
           autoSaved: "Saved automatically on this device.", close: "Close",
           peopleAndContact: "People and contact", employeeName: "Employee name",
           employeeNameHint: "Prefilled from your account. Click to edit.",
@@ -886,7 +886,7 @@
           noOrders: "No orders yet", addFirstOrder: "Add your first order to get started.",
           noMatches: "No matching orders", tryAnotherSearch: "Try another search or status filter.",
           edit: "Edit",
-          submittedOrderReadOnly: "This order has been saved and can no longer be edited.",
+          submittedOrderReadOnly: "Saved orders are read-only and cannot be edited.",
           loadError: "Couldn't load saved orders. Check browser storage.",
           saveError: "Couldn't save. Your browser storage may be full or disabled.",
           orderUpdated: "Order updated", orderSaved: "Order saved",
@@ -987,7 +987,7 @@
           reportDate: "التاريخ", reportWeek: "الأسبوع", reportMonth: "الشهر", reportOrderCount: "الطلبات",
           savedDateColumn: "تاريخ الحفظ", savedTimeColumn: "وقت الحفظ", unknownSavedDate: "التاريخ غير متاح",
           newEventOrder: "طلب مناسبة جديد", editEventOrder: "تعديل طلب المناسبة",
-          autoSaveHint: "تُحفظ التغييرات تلقائيًا على هذا الجهاز.",
+          autoSaveHint: "تُحفظ تفاصيل الطلب عند اختيار حفظ الطلب.",
           autoSaved: "تم الحفظ تلقائيًا على هذا الجهاز.", close: "إغلاق",
           peopleAndContact: "بيانات الأشخاص والتواصل", employeeName: "اسم الموظف",
           employeeNameHint: "تم ملؤه من حسابك. انقر لتعديله.",
@@ -1025,7 +1025,7 @@
           noOrders: "لا توجد طلبات بعد", addFirstOrder: "أضف أول طلب للبدء.",
           noMatches: "لا توجد طلبات مطابقة", tryAnotherSearch: "جرّب البحث أو التصفية بحالة أخرى.",
           edit: "تعديل",
-          submittedOrderReadOnly: "تم حفظ هذا الطلب ولا يمكن تعديله بعد الآن.",
+          submittedOrderReadOnly: "الطلبات المحفوظة للعرض فقط ولا يمكن تعديلها.",
           loadError: "تعذّر تحميل الطلبات المحفوظة. تحقق من مساحة تخزين المتصفح.",
           saveError: "تعذّر الحفظ. قد تكون مساحة تخزين المتصفح ممتلئة أو غير مفعّلة.",
           orderUpdated: "تم تحديث الطلب", orderSaved: "تم حفظ الطلب",
@@ -1256,8 +1256,7 @@
       async function pushCloudOrders(notificationOrderIds = new Set()) {
         if (!cloudReady || !currentUser || !orders.length) return true;
         const records = orders.filter(order =>
-          order.ownerId === currentUser.id &&
-          (order.status === "Draft" || notificationOrderIds.has(order.id))
+          order.ownerId === currentUser.id && notificationOrderIds.has(order.id)
         ).map(order => {
           const data = { ...order };
           delete data._notifyTeam;
@@ -1271,8 +1270,7 @@
         });
         if (!records.length) return true;
         try {
-          const { error } = await supabaseClient.from("event_orders")
-            .upsert(records, { onConflict: "id" });
+          const { error } = await supabaseClient.from("event_orders").insert(records);
           if (error) throw error;
           return true;
         } catch (error) {
@@ -2055,8 +2053,6 @@
           <thead><tr><th>${t("serialNo")}</th><th>${t("customer")}</th><th>${t("employeeName")}</th><th>${t("event")}</th><th>${t("deliveryDateColumn")}</th><th>${t("customerPhoneColumn")}</th><th>${t("requirements")}</th><th>${t("orderStatus")}</th><th>${t("actions")}</th></tr></thead>
           <tbody>${visible.map(order => {
             const badgeClass = String(order.status || "Received").toLowerCase();
-            const canManage = Boolean(currentUser && order.ownerId === currentUser.id);
-            const canEdit = canManage && order.status === "Draft";
             const requirementsText = String(order.requirements || "—");
             const hasArabicRequirement = containsArabicText(requirementsText);
             return `<tr data-order-id="${escapeHtml(order.id)}">
@@ -2068,7 +2064,7 @@
               <td data-label="${escapeHtml(t("customerPhoneColumn"))}">${escapeHtml(order.phone || "—")}</td>
               <td data-label="${escapeHtml(t("requirements"))}"><div class="requirements-cell"><div class="requirements-text" title="${escapeHtml(requirementsText)}"><span data-requirement-text>${escapeHtml(requirementsText)}</span></div>${hasArabicRequirement ? `<button class="translate-button" data-translate-requirement="${escapeHtml(order.id)}" type="button">${t("translate")}</button>` : ""}</div></td>
               <td data-label="${escapeHtml(t("orderStatus"))}"><span class="badge ${badgeClass}">${escapeHtml(t(String(order.status || "Received").toLowerCase()))}</span></td>
-              <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button>${canEdit ? `<button class="icon-button" data-edit="${escapeHtml(order.id)}" type="button">${t("edit")}</button>` : `<span class="subtext">${escapeHtml(t("viewOnly"))}</span>`}</div></td>
+              <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button><span class="subtext">${escapeHtml(t("viewOnly"))}</span></div></td>
             </tr>`;
           }).join("")}</tbody>
         </table></div>`;
@@ -2279,49 +2275,6 @@
         employeeInput.select();
       }
 
-      function editOrder(id) {
-        const order = orders.find(item => item.id === id);
-        if (!order || !currentUser || order.ownerId !== currentUser.id) return;
-        if (order.status !== "Draft") {
-          showToast(t("submittedOrderReadOnly"));
-          return;
-        }
-        form.reset();
-        retainedOrderPhotos = Array.isArray(order.photos) ? [...order.photos] : [];
-        pendingOrderPhotoFiles = [];
-        renderOrderPhotoPreviews().catch(error => {
-          console.error("Could not load saved order picture previews:", error);
-          showToast(t("photoUploadError"));
-        });
-        for (const name of ["deliveryTime", "partyEndTime"]) {
-          const time = order[name];
-          const timeSelect = form.elements[name];
-          if (time && timeSelect && !Array.from(timeSelect.options).some(option => option.value === time)) {
-            const option = document.createElement("option");
-            option.value = time;
-            option.textContent = formatDelivery(null, time);
-            timeSelect.appendChild(option);
-          }
-        }
-        for (const [key, value] of Object.entries(order)) {
-          if (form.elements[key]) form.elements[key].value = value;
-        }
-        if (!order.place) form.elements.place.value = order.area || order.address || "";
-        addressTypeSelect.value = getOrderAddressType(order);
-        if (addressTypeSelect.value === "flat") {
-          form.elements.flatBuildingNumber.value = order.flatBuildingNumber || order.buildingNumber || "";
-          form.elements.flatBlockNumber.value = order.flatBlockNumber || order.blockNumber || "";
-          form.elements.flatRoadNumber.value = order.flatRoadNumber || order.roadNumber || "";
-        }
-        updateAddressFields();
-        form.dataset.isNew = "false";
-        document.getElementById("autosaveStatus").textContent = t("autoSaveHint");
-        document.getElementById("dialogTitle").dataset.i18n = "editEventOrder";
-        document.getElementById("dialogTitle").textContent = t("editEventOrder");
-        dialog.showModal();
-        form.elements.customer.focus();
-      }
-
       function openOrderDetails(id) {
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser) return;
@@ -2329,10 +2282,7 @@
 
         const details = document.getElementById("orderDetailsContent");
         const note = document.getElementById("orderDetailsNote");
-        const isOwner = order.ownerId === currentUser.id;
-        note.textContent = order.status === "Draft"
-          ? t(isOwner ? "ownOrderViewHint" : "sharedOrderViewHint")
-          : t("submittedOrderReadOnly");
+        note.textContent = t("submittedOrderReadOnly");
         const savedAt = order.createdAt || order.updatedAt;
         const savedTimestamp = formatOrderSavedAt(savedAt);
         document.getElementById("orderDetailsSerial").textContent = t("orderNumberLabel")
@@ -2518,58 +2468,6 @@
 
       function removeOrderPhoto(paths) {
         return supabaseClient.storage.from("event-order-photos").remove(paths);
-      }
-
-      function autosaveForm() {
-        const existingOrder = orders.find(order => order.id === form.elements.id.value);
-        if (form.dataset.isNew === "false" && existingOrder && existingOrder.status !== "Draft") {
-          dialog.close();
-          showToast(t("submittedOrderReadOnly"));
-          return;
-        }
-        const values = Object.fromEntries(new FormData(form).entries());
-        const hasDetails = Object.entries(values).some(([key, value]) => key !== "id" && String(value).trim() !== "");
-        if (!hasDetails) return;
-
-        const id = values.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        values.id = id;
-        form.elements.id.value = id;
-        const existingIndex = orders.findIndex(order => order.id === id);
-        const previousOrder = existingIndex >= 0 ? orders[existingIndex] : null;
-        const orderDate = values.orderDate || (previousOrder && previousOrder.orderDate) || getCurrentOrderDate();
-        const serialNumber = values.serialNumber || (previousOrder && previousOrder.serialNumber) || "";
-        const createdAt = previousOrder && (previousOrder.createdAt || previousOrder.updatedAt) || new Date().toISOString();
-        values.orderDate = orderDate;
-        values.serialNumber = serialNumber;
-        form.elements.orderDate.value = orderDate;
-        form.elements.serialNumber.value = serialNumber;
-        const order = {
-          ...values,
-          photos: previousOrder && Array.isArray(previousOrder.photos) ? previousOrder.photos : [...retainedOrderPhotos],
-          orderDate,
-          serialNumber,
-          createdAt,
-          id,
-          ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
-          updatedAt: new Date().toISOString(),
-          status: form.dataset.isNew === "true" ? "Draft" : (values.status || "Draft")
-        };
-        if (existingIndex >= 0) orders[existingIndex] = order;
-        else orders.push(order);
-        if (!saveOrders()) {
-          if (existingIndex >= 0) orders[existingIndex] = previousOrder;
-          else orders.pop();
-          return;
-        }
-
-        render();
-        document.getElementById("autosaveStatus").textContent = t(cloudReady ? "autoSavedCloud" : "autoSaved");
-        if (!serialNumber && !pendingOrderSerialAllocations.has(id)) {
-          requestOrderSerialNumber(id, orderDate).catch(error => {
-            console.error("Could not allocate a company-wide order number:", error);
-            showToast(t("serialNumberError"));
-          });
-        }
       }
 
       document.getElementById("newOrderButton").addEventListener("click", openNewOrder);
@@ -2781,8 +2679,6 @@
         }
       });
       refreshOrdersButton.addEventListener("click", refreshCloudOrders);
-      form.addEventListener("input", autosaveForm);
-      form.addEventListener("change", autosaveForm);
       orderPhotoInput.addEventListener("change", () => {
         const selectedFiles = Array.from(orderPhotoInput.files || []);
         orderPhotoInput.value = "";
@@ -2796,7 +2692,6 @@
           console.error("Could not show order picture previews:", error);
           showToast(t("photoUploadError"));
         });
-        autosaveForm();
       });
       orderPhotoPreviews.addEventListener("click", event => {
         const button = event.target.closest("[data-remove-order-photo]");
@@ -2808,7 +2703,6 @@
           console.error("Could not refresh order picture previews:", error);
           showToast(t("photoUploadError"));
         });
-        autosaveForm();
       });
 
       form.addEventListener("submit", async event => {
@@ -2826,7 +2720,7 @@
           form.elements.id.value = orderId;
           const existingIndex = orders.findIndex(order => order.id === orderId);
           const existingOrder = existingIndex >= 0 ? orders[existingIndex] : null;
-          if (existingOrder && existingOrder.status !== "Draft") {
+          if (existingOrder) {
             showToast(t("submittedOrderReadOnly"));
             return;
           }
@@ -2960,13 +2854,8 @@
         }
 
         const viewButton = event.target.closest("[data-view]");
-        const editButton = event.target.closest("[data-edit]");
         if (viewButton) {
           openOrderDetails(viewButton.dataset.view);
-          return;
-        }
-        if (editButton) {
-          editOrder(editButton.dataset.edit);
           return;
         }
         const row = event.target.closest("tr[data-order-id]");
