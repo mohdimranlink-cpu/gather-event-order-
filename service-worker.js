@@ -13,13 +13,14 @@ self.addEventListener("push", event => {
   } catch (error) {
     console.error("Could not parse a team order push notification:", error);
   }
-  event.waitUntil(self.registration.showNotification(payload.title || "Gather Orders: New team order", {
+  const options = {
     body: payload.body || "A staff member saved an order.",
     icon: "./app-icon-192.png",
     badge: "./app-icon-192.png",
-    tag: payload.tag || "team-order",
+    tag: "team-order",
     data: { url: self.registration.scope }
-  }));
+  };
+  event.waitUntil(self.registration.showNotification(payload.title || "Gather Orders: Order saved", options));
 });
 
 self.addEventListener("notificationclick", event => {

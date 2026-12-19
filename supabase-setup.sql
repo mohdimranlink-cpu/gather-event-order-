@@ -17,9 +17,13 @@ create table if not exists public.event_orders (
 alter table public.event_orders
   add column if not exists owner_id uuid references auth.users(id) on delete cascade;
 
+drop trigger if exists lock_event_order_after_submission on public.event_orders;
+drop function if exists public.lock_event_order_after_submission();
+
 alter table public.event_orders enable row level security;
 
-grant select, insert, update, delete on public.event_orders to authenticated;
+grant select, insert, update on public.event_orders to authenticated;
+revoke delete on public.event_orders from authenticated;
 
 -- Remove any older permissive policies: PostgreSQL combines permissive
 -- policies with OR, so one leftover policy could expose other employees' rows.
@@ -56,12 +60,6 @@ for update
 to authenticated
 using ((select auth.uid()) = owner_id)
 with check ((select auth.uid()) = owner_id);
-
-create policy "Employees can delete their own event orders"
-on public.event_orders
-for delete
-to authenticated
-using ((select auth.uid()) = owner_id);
 
 -- Allow signed-in app sessions to receive live order changes through Supabase Realtime.
 do $$

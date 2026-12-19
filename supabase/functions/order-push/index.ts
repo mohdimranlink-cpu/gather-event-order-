@@ -81,9 +81,9 @@ Deno.serve(async request => {
     const customer = String(order.customer || (isArabic ? "عميل" : "Customer")).slice(0, 100);
     const eventName = String(order.partyType || (isArabic ? "مناسبة" : "Event")).slice(0, 100);
     const payload = JSON.stringify({
-      title: isArabic ? "Gather Orders: طلب جديد للفريق" : "Gather Orders: New team order",
+      title: isArabic ? "Gather Orders: تم حفظ الطلب" : "Gather Orders: Order saved",
       body: `${customer}: ${eventName}`,
-      tag: `order-${record.id}-${record.updated_at || Date.now()}`
+      tag: "team-order"
     });
 
     try {
