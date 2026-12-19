@@ -282,6 +282,13 @@
     .order-detail { min-width: 0; }
     .order-detail-label { color: var(--muted); display: block; font-size: 11px; margin-bottom: 2px; }
     .order-detail-value { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .order-edit-history-list { display: grid; gap: 10px; }
+    .order-edit-history-item { background: #fbfcfa; border: 1px solid var(--line); border-radius: 9px; padding: 12px; }
+    .order-edit-history-meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .order-edit-change { border-top: 1px solid var(--line); display: grid; gap: 3px; padding: 8px 0; }
+    .order-edit-change:first-child { border-top: 0; }
+    .order-edit-change-values { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .order-edit-history-error { overflow-wrap: anywhere; }
     .order-details-empty { color: var(--muted); padding: 24px 0 0; }
     .toast { background: #263d2e; border-radius: 9px; bottom: 20px; box-shadow: var(--shadow); color: white; left: 50%; opacity: 0; padding: 11px 16px; pointer-events: none; position: fixed; transform: translate(-50%, 10px); transition: .2s; z-index: 5; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -722,6 +729,7 @@
           <span id="orderDetailsSerial"></span>
           <span id="orderDetailsSavedDate"></span>
           <span id="orderDetailsSavedTime"></span>
+          <span id="orderDetailsLastEdited" hidden></span>
         </div>
         <p id="orderDetailsNote"></p>
       </div>
@@ -880,13 +888,20 @@
           orderStatus: "Order status",
           cancel: "Cancel", saveOrder: "Save order", orderNumberLabel: "Order #{serial}",
           orderSavedDate: "Saved {date}", orderSavedTime: "Time saved {time}",
+          orderLastEdited: "Last edited by {employee} on {date} at {time}",
+          orderEditHistoryTitle: "Edit history", editHistoryLoading: "Loading edit history...",
+          editHistoryLoadError: "Could not load edit history. Run the latest Supabase setup SQL and try again.",
+          noEditHistory: "No edit history is available yet.",
+          noFieldChanges: "No order fields changed.", editedBy: "Edited by {employee}",
+          unknownEditor: "Unknown employee", changedFrom: "From: {value}", changedTo: "To: {value}",
+          changedAdded: "Added: {value}", changedRemoved: "Removed: {value}",
           serialNumberError: "Could not assign an order number. Run the serial-number SQL section in Supabase, reload, and try again.",
           serialNo: "Serial no.", actions: "Actions", customer: "Customer",
           event: "Event", partyDateColumn: "Party date", deliveryDateColumn: "Delivery date / time", customerPhoneColumn: "Customer phone",
           noOrders: "No orders yet", addFirstOrder: "Add your first order to get started.",
           noMatches: "No matching orders", tryAnotherSearch: "Try another search or status filter.",
           edit: "Edit",
-          submittedOrderReadOnly: "Saved orders are read-only and cannot be edited.",
+          onlyOrderOwnerCanEdit: "Only the employee who created an order can edit it.",
           loadError: "Couldn't load saved orders. Check browser storage.",
           saveError: "Couldn't save. Your browser storage may be full or disabled.",
           orderUpdated: "Order updated", orderSaved: "Order saved",
@@ -895,8 +910,8 @@
           photoUploadError: "Could not upload the pictures. Check the Supabase photo-storage setup and try again.",
           removePhoto: "Remove", orderPhotosSection: "Pictures",
           viewDetails: "View details", orderDetails: "Order details",
-          ownOrderViewHint: "Use Edit in the orders list to change your order.",
-          sharedOrderViewHint: "Read-only. Only the order owner can edit or delete it.",
+          ownOrderViewHint: "Use Edit in the list to change this order. Its history below shows who changed it and what changed.",
+          sharedOrderViewHint: "Read-only. The history below shows who changed this order and what changed.",
           noOrderDetails: "No order details were entered.",
           viewOnly: "View only", businessAnalytics: "Business analytics", quotedRevenue: "Quoted revenue",
           confirmedRevenue: "Confirmed: {amount}", thisMonth: "Events this month",
@@ -1019,13 +1034,20 @@
           orderStatus: "حالة الطلب",
           cancel: "إلغاء", saveOrder: "حفظ الطلب", orderNumberLabel: "الطلب رقم {serial}",
           orderSavedDate: "تاريخ الحفظ {date}", orderSavedTime: "وقت الحفظ {time}",
+          orderLastEdited: "آخر تعديل بواسطة {employee} في {date} الساعة {time}",
+          orderEditHistoryTitle: "سجل التعديلات", editHistoryLoading: "جارٍ تحميل سجل التعديلات...",
+          editHistoryLoadError: "تعذر تحميل سجل التعديلات. شغّل أحدث ملف إعداد لـ Supabase ثم حاول مرة أخرى.",
+          noEditHistory: "لا يتوفر سجل تعديلات لهذا الطلب بعد.",
+          noFieldChanges: "لم تتغير أي بيانات في الطلب.", editedBy: "عدّله {employee}",
+          unknownEditor: "موظف غير معروف", changedFrom: "من: {value}", changedTo: "إلى: {value}",
+          changedAdded: "تمت الإضافة: {value}", changedRemoved: "تمت الإزالة: {value}",
           serialNumberError: "تعذر تعيين رقم الطلب. شغّل قسم SQL الخاص بالأرقام التسلسلية في Supabase، ثم أعد تحميل الصفحة وحاول مرة أخرى.",
           serialNo: "الرقم التسلسلي", actions: "الإجراءات", customer: "العميل",
           event: "المناسبة", partyDateColumn: "تاريخ المناسبة", deliveryDateColumn: "تاريخ / وقت التوصيل", customerPhoneColumn: "هاتف العميل",
           noOrders: "لا توجد طلبات بعد", addFirstOrder: "أضف أول طلب للبدء.",
           noMatches: "لا توجد طلبات مطابقة", tryAnotherSearch: "جرّب البحث أو التصفية بحالة أخرى.",
           edit: "تعديل",
-          submittedOrderReadOnly: "الطلبات المحفوظة للعرض فقط ولا يمكن تعديلها.",
+          onlyOrderOwnerCanEdit: "يمكن للموظف الذي أنشأ الطلب تعديله فقط.",
           loadError: "تعذّر تحميل الطلبات المحفوظة. تحقق من مساحة تخزين المتصفح.",
           saveError: "تعذّر الحفظ. قد تكون مساحة تخزين المتصفح ممتلئة أو غير مفعّلة.",
           orderUpdated: "تم تحديث الطلب", orderSaved: "تم حفظ الطلب",
@@ -1034,8 +1056,8 @@
           photoUploadError: "تعذر رفع الصور. تحقق من إعداد تخزين الصور في Supabase ثم حاول مرة أخرى.",
           removePhoto: "إزالة", orderPhotosSection: "الصور",
           viewDetails: "عرض التفاصيل", orderDetails: "تفاصيل الطلب",
-          ownOrderViewHint: "استخدم زر «تعديل» في قائمة الطلبات لتعديل طلبك.",
-          sharedOrderViewHint: "للعرض فقط. يمكن لمالك الطلب تعديله أو حذفه.",
+          ownOrderViewHint: "استخدم زر «تعديل» في القائمة لتعديل الطلب. يعرض السجل أدناه من عدّله وما الذي تغيّر.",
+          sharedOrderViewHint: "للعرض فقط. يعرض السجل أدناه من عدّل الطلب وما الذي تغيّر.",
           noOrderDetails: "لم يتم إدخال تفاصيل لهذا الطلب.",
           viewOnly: "للعرض فقط", businessAnalytics: "تحليلات الأعمال", quotedRevenue: "قيمة العروض",
           confirmedRevenue: "مؤكد: {amount}", thisMonth: "مناسبات هذا الشهر",
@@ -1270,17 +1292,26 @@
         });
         if (!records.length) return true;
         try {
-          const { error } = await supabaseClient.from("event_orders").insert(records);
+          const { data: savedRecords, error } = await supabaseClient
+            .from("event_orders")
+            .upsert(records, { onConflict: "id" })
+            .select("id, data, updated_at");
           if (error) throw error;
+          for (const savedRecord of savedRecords || []) {
+            const order = orders.find(item => item.id === savedRecord.id);
+            if (!order) continue;
+            order.updatedAt = savedRecord.updated_at;
+            if (savedRecord.data && savedRecord.data.lastEditedAt) {
+              order.lastEditedAt = savedRecord.data.lastEditedAt;
+            }
+            if (savedRecord.data && savedRecord.data.lastEditedBy) {
+              order.lastEditedBy = savedRecord.data.lastEditedBy;
+            }
+          }
           return true;
         } catch (error) {
           console.error("Could not save employee orders:", error);
-          const message = error && typeof error === "object" && "message" in error
-            ? String(error.message)
-            : String(error);
-          showToast(/submitted orders cannot be edited/i.test(message)
-            ? t("submittedOrderReadOnly")
-            : t("cloudSaveError"));
+          showToast(t("cloudSaveError"));
           return false;
         }
       }
@@ -2064,7 +2095,7 @@
               <td data-label="${escapeHtml(t("customerPhoneColumn"))}">${escapeHtml(order.phone || "—")}</td>
               <td data-label="${escapeHtml(t("requirements"))}"><div class="requirements-cell"><div class="requirements-text" title="${escapeHtml(requirementsText)}"><span data-requirement-text>${escapeHtml(requirementsText)}</span></div>${hasArabicRequirement ? `<button class="translate-button" data-translate-requirement="${escapeHtml(order.id)}" type="button">${t("translate")}</button>` : ""}</div></td>
               <td data-label="${escapeHtml(t("orderStatus"))}"><span class="badge ${badgeClass}">${escapeHtml(t(String(order.status || "Received").toLowerCase()))}</span></td>
-              <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button><span class="subtext">${escapeHtml(t("viewOnly"))}</span></div></td>
+              <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button>${currentUser && order.ownerId === currentUser.id ? `<button class="icon-button" data-edit="${escapeHtml(order.id)}" type="button">${t("edit")}</button>` : `<span class="subtext">${escapeHtml(t("viewOnly"))}</span>`}</div></td>
             </tr>`;
           }).join("")}</tbody>
         </table></div>`;
@@ -2275,6 +2306,166 @@
         employeeInput.select();
       }
 
+      function editOrder(id) {
+        const order = orders.find(item => item.id === id);
+        if (!order || !currentUser || order.ownerId !== currentUser.id) return;
+
+        form.reset();
+        retainedOrderPhotos = Array.isArray(order.photos) ? [...order.photos] : [];
+        pendingOrderPhotoFiles = [];
+        renderOrderPhotoPreviews().catch(error => {
+          console.error("Could not load saved order picture previews:", error);
+          showToast(t("photoUploadError"));
+        });
+        for (const name of ["deliveryTime", "partyEndTime"]) {
+          const time = order[name];
+          const timeSelect = form.elements[name];
+          if (time && timeSelect && !Array.from(timeSelect.options).some(option => option.value === time)) {
+            const option = document.createElement("option");
+            option.value = time;
+            option.textContent = formatDelivery(null, time);
+            timeSelect.appendChild(option);
+          }
+        }
+        for (const [key, value] of Object.entries(order)) {
+          if (form.elements[key]) form.elements[key].value = value;
+        }
+        if (!order.place) form.elements.place.value = order.area || order.address || "";
+        addressTypeSelect.value = getOrderAddressType(order);
+        if (addressTypeSelect.value === "flat") {
+          form.elements.flatBuildingNumber.value = order.flatBuildingNumber || order.buildingNumber || "";
+          form.elements.flatBlockNumber.value = order.flatBlockNumber || order.blockNumber || "";
+          form.elements.flatRoadNumber.value = order.flatRoadNumber || order.roadNumber || "";
+        }
+        updateAddressFields();
+        form.dataset.isNew = "false";
+        document.getElementById("autosaveStatus").textContent = t("ownOrderViewHint");
+        document.getElementById("dialogTitle").dataset.i18n = "editEventOrder";
+        document.getElementById("dialogTitle").textContent = t("editEventOrder");
+        dialog.showModal();
+        form.elements.customer.focus();
+      }
+
+      function formatEditHistoryValue(field, value) {
+        if (value == null || value === "") return "—";
+        if (field === "photos" && Array.isArray(value)) {
+          return value.length ? value.map(photo => photo && photo.name ? photo.name : String(photo)).join(", ") : "—";
+        }
+
+        const control = form.elements.namedItem(field);
+        let displayValue = typeof value === "string" ? value : JSON.stringify(value);
+        if (control && control.tagName === "SELECT") {
+          const option = Array.from(control.options).find(item => item.value === displayValue);
+          if (option) displayValue = option.textContent.trim();
+        } else if (control && control.type === "date") {
+          displayValue = formatDate(displayValue);
+        } else if (control && control.type === "time") {
+          displayValue = formatDelivery(null, displayValue);
+        }
+        return displayValue;
+      }
+
+      function getOrderEditorName(order) {
+        return order.lastEditedBy || order.employee ||
+          (currentUser && order.ownerId === currentUser.id ? getEmployeeName() : "") ||
+          t("unknownEditor");
+      }
+
+      async function renderOrderEditHistory(orderId, renderVersion, details) {
+        const section = document.createElement("section");
+        section.className = "order-details-section order-edit-history-section";
+        const heading = document.createElement("h3");
+        heading.textContent = t("orderEditHistoryTitle");
+        const historyList = document.createElement("div");
+        historyList.className = "order-edit-history-list";
+        const loading = document.createElement("p");
+        loading.className = "order-details-empty";
+        loading.textContent = t("editHistoryLoading");
+        historyList.appendChild(loading);
+        section.append(heading, historyList);
+        details.appendChild(section);
+
+        try {
+          const { data, error } = await supabaseClient
+            .from("event_order_edit_history")
+            .select("id, editor_name, edited_at, changes")
+            .eq("order_id", orderId)
+            .order("edited_at", { ascending: false });
+          if (error) throw error;
+          if (renderVersion !== orderDetailsRenderVersion || !section.isConnected) return;
+
+          historyList.textContent = "";
+          if (!data || !data.length) {
+            const empty = document.createElement("p");
+            empty.className = "order-details-empty";
+            empty.textContent = t("noEditHistory");
+            historyList.appendChild(empty);
+            return;
+          }
+
+          data.forEach(entry => {
+            const item = document.createElement("article");
+            item.className = "order-edit-history-item";
+            const timestamp = formatOrderSavedAt(entry.edited_at);
+            const meta = document.createElement("div");
+            meta.className = "order-edit-history-meta";
+            meta.textContent = `${t("editedBy").replace("{employee}", entry.editor_name || t("unknownEditor"))} · ${timestamp.date} · ${timestamp.time}`;
+            item.appendChild(meta);
+
+            const changes = entry.changes && typeof entry.changes === "object"
+              ? Object.entries(entry.changes)
+              : [];
+            if (!changes.length) {
+              const unchanged = document.createElement("p");
+              unchanged.className = "order-details-empty";
+              unchanged.textContent = t("noFieldChanges");
+              item.appendChild(unchanged);
+            } else {
+              changes.forEach(([field, change]) => {
+                const row = document.createElement("div");
+                row.className = "order-edit-change";
+                const label = document.createElement("strong");
+                const control = form.elements.namedItem(field);
+                label.textContent = control && control.labels && control.labels.length
+                  ? control.labels[0].textContent.trim()
+                  : field === "photos" ? t("orderPhotosSection") : field;
+                const before = document.createElement("div");
+                before.className = "order-edit-change-values";
+                const after = document.createElement("div");
+                after.className = "order-edit-change-values";
+                const beforeValue = formatEditHistoryValue(field, change.before);
+                const afterValue = formatEditHistoryValue(field, change.after);
+                if (beforeValue === "—" && afterValue !== "—") {
+                  after.textContent = t("changedAdded").replace("{value}", afterValue);
+                  row.append(label, after);
+                } else if (beforeValue !== "—" && afterValue === "—") {
+                  before.textContent = t("changedRemoved").replace("{value}", beforeValue);
+                  row.append(label, before);
+                } else {
+                  before.textContent = t("changedFrom").replace("{value}", beforeValue);
+                  after.textContent = t("changedTo").replace("{value}", afterValue);
+                  row.append(label, before, after);
+                }
+                item.appendChild(row);
+              });
+            }
+            historyList.appendChild(item);
+          });
+        } catch (error) {
+          console.error("Could not load order edit history:", error);
+          if (renderVersion === orderDetailsRenderVersion && section.isConnected) {
+            const errorMessage = error && typeof error === "object" && "message" in error
+              ? String(error.message)
+              : String(error);
+            const errorNotice = document.createElement("p");
+            errorNotice.className = "order-details-empty order-edit-history-error";
+            errorNotice.textContent = `${t("editHistoryLoadError")} (${errorMessage})`;
+            historyList.replaceChildren(errorNotice);
+            showToast(t("editHistoryLoadError"));
+          }
+        }
+      }
+
       function openOrderDetails(id) {
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser) return;
@@ -2282,15 +2473,24 @@
 
         const details = document.getElementById("orderDetailsContent");
         const note = document.getElementById("orderDetailsNote");
-        note.textContent = t("submittedOrderReadOnly");
+        note.textContent = t(order.ownerId === currentUser.id ? "ownOrderViewHint" : "sharedOrderViewHint");
         const savedAt = order.createdAt || order.updatedAt;
         const savedTimestamp = formatOrderSavedAt(savedAt);
+        const lastEdited = document.getElementById("orderDetailsLastEdited");
         document.getElementById("orderDetailsSerial").textContent = t("orderNumberLabel")
           .replace("{serial}", order.serialNumber || "—");
         document.getElementById("orderDetailsSavedDate").textContent = t("orderSavedDate")
           .replace("{date}", savedAt ? savedTimestamp.date : formatDate(order.orderDate));
         document.getElementById("orderDetailsSavedTime").textContent = t("orderSavedTime")
           .replace("{time}", savedTimestamp.time);
+        lastEdited.hidden = !order.lastEditedAt;
+        if (order.lastEditedAt) {
+          const editedTimestamp = formatOrderSavedAt(order.lastEditedAt);
+          lastEdited.textContent = t("orderLastEdited")
+            .replace("{employee}", getOrderEditorName(order))
+            .replace("{date}", editedTimestamp.date)
+            .replace("{time}", editedTimestamp.time);
+        }
         details.textContent = "";
 
         const sections = [
@@ -2400,6 +2600,7 @@
             if (detailsRenderVersion === orderDetailsRenderVersion) showToast(t("photoUploadError"));
           });
         }
+        renderOrderEditHistory(order.id, detailsRenderVersion, details);
         document.getElementById("orderDetailsDialog").showModal();
       }
 
@@ -2720,8 +2921,8 @@
           form.elements.id.value = orderId;
           const existingIndex = orders.findIndex(order => order.id === orderId);
           const existingOrder = existingIndex >= 0 ? orders[existingIndex] : null;
-          if (existingOrder) {
-            showToast(t("submittedOrderReadOnly"));
+          if (existingOrder && existingOrder.ownerId !== currentUser.id) {
+            showToast(t("onlyOrderOwnerCanEdit"));
             return;
           }
           const previousPhotos = existingOrder && Array.isArray(existingOrder.photos) ? existingOrder.photos : [];
@@ -2752,6 +2953,7 @@
           }
           form.elements.orderDate.value = orderDate;
           form.elements.serialNumber.value = serialNumber;
+          const updatedAt = new Date().toISOString();
           const order = {
             ...values,
             photos,
@@ -2759,8 +2961,9 @@
             serialNumber,
             createdAt,
             id: orderId,
-            ownerId: existingIndex >= 0 ? orders[existingIndex].ownerId || currentUser.id : currentUser.id,
-            updatedAt: new Date().toISOString()
+            ownerId: existingOrder ? existingOrder.ownerId : currentUser.id,
+            updatedAt,
+            ...(existingOrder ? { lastEditedAt: updatedAt } : {})
           };
           if (existingIndex >= 0) orders[existingIndex] = order;
           else orders.push(order);
@@ -2856,6 +3059,11 @@
         const viewButton = event.target.closest("[data-view]");
         if (viewButton) {
           openOrderDetails(viewButton.dataset.view);
+          return;
+        }
+        const editButton = event.target.closest("[data-edit]");
+        if (editButton) {
+          editOrder(editButton.dataset.edit);
           return;
         }
         const row = event.target.closest("tr[data-order-id]");

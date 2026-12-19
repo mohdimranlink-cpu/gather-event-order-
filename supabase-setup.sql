@@ -22,8 +22,8 @@ drop function if exists public.lock_event_order_after_submission();
 
 alter table public.event_orders enable row level security;
 
-grant select, insert on public.event_orders to authenticated;
-revoke update on public.event_orders from public, anon, authenticated;
+grant select, insert, update on public.event_orders to authenticated;
+revoke update on public.event_orders from public, anon;
 revoke delete on public.event_orders from authenticated;
 
 -- Remove any older permissive policies: PostgreSQL combines permissive
@@ -55,26 +55,107 @@ for insert
 to authenticated
 with check ((select auth.uid()) = owner_id);
 
+create policy "Employees can update their own event orders"
+on public.event_orders
+for update
+to authenticated
+using ((select auth.uid()) = owner_id)
+with check ((select auth.uid()) = owner_id);
+
+create table if not exists public.event_order_edit_history (
+  id bigint generated always as identity primary key,
+  order_id text not null references public.event_orders(id) on delete cascade,
+  editor_id uuid references auth.users(id) on delete set null,
+  editor_name text not null,
+  edited_at timestamptz not null,
+  changes jsonb not null
+);
+
+create index if not exists event_order_edit_history_order_time_idx
+on public.event_order_edit_history (order_id, edited_at desc);
+
+alter table public.event_order_edit_history enable row level security;
+revoke all on public.event_order_edit_history from public, anon, authenticated;
+grant select on public.event_order_edit_history to authenticated;
+
+drop policy if exists "Authenticated employees can view event order edit history"
+on public.event_order_edit_history;
+create policy "Authenticated employees can view event order edit history"
+on public.event_order_edit_history
+for select
+to authenticated
+using (true);
+
 drop trigger if exists prevent_submitted_event_order_updates on public.event_orders;
 drop function if exists public.prevent_submitted_event_order_updates();
 
-create or replace function public.prevent_event_order_updates()
+drop trigger if exists prevent_event_order_updates on public.event_orders;
+drop function if exists public.prevent_event_order_updates();
+
+drop trigger if exists set_event_order_updated_at on public.event_orders;
+drop function if exists public.set_event_order_updated_at();
+
+drop trigger if exists record_event_order_edit on public.event_orders;
+drop function if exists public.record_event_order_edit();
+
+create function public.record_event_order_edit()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
+declare
+  editor_id uuid := auth.uid();
+  editor_name text;
+  edited_at timestamptz := clock_timestamp();
+  changed_fields jsonb;
 begin
-  raise exception 'Event orders cannot be edited after creation.'
-    using errcode = '42501';
+  select coalesce(
+    nullif(trim(concat_ws(' ', user_record.raw_user_meta_data ->> 'first_name',
+                               user_record.raw_user_meta_data ->> 'last_name')), ''),
+    nullif(trim(user_record.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(trim(user_record.raw_user_meta_data ->> 'name'), ''),
+    nullif(trim(new.data ->> 'employee'), ''),
+    user_record.email,
+    editor_id::text
+  )
+  into editor_name
+  from auth.users as user_record
+  where user_record.id = editor_id;
+
+  editor_name := coalesce(editor_name, 'System');
+
+  select coalesce(
+    jsonb_object_agg(
+      changed.key,
+      jsonb_build_object('before', old.data -> changed.key, 'after', new.data -> changed.key)
+    ),
+    '{}'::jsonb
+  )
+  into changed_fields
+  from jsonb_object_keys(old.data || new.data) as changed(key)
+  where changed.key not in (
+    'id', 'ownerId', 'createdAt', 'updatedAt', 'lastEditedAt', 'lastEditedBy',
+    '_notifyTeam', '_deleted'
+  )
+    and old.data -> changed.key is distinct from new.data -> changed.key;
+
+  new.updated_at := edited_at;
+  new.data := jsonb_set(new.data, '{lastEditedAt}', to_jsonb(edited_at), true);
+  new.data := jsonb_set(new.data, '{lastEditedBy}', to_jsonb(editor_name), true);
+
+  insert into public.event_order_edit_history (order_id, editor_id, editor_name, edited_at, changes)
+  values (new.id, editor_id, editor_name, edited_at, changed_fields);
+
+  return new;
 end;
 $$;
 
-revoke all on function public.prevent_event_order_updates() from public, anon, authenticated;
-drop trigger if exists prevent_event_order_updates on public.event_orders;
-create trigger prevent_event_order_updates
+revoke all on function public.record_event_order_edit() from public, anon, authenticated;
+create trigger record_event_order_edit
 before update on public.event_orders
 for each row
-execute function public.prevent_event_order_updates();
+execute function public.record_event_order_edit();
 
 -- Allow signed-in app sessions to receive live order changes through Supabase Realtime.
 do $$
@@ -219,3 +300,5 @@ using (
   bucket_id = 'event-order-photos'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
+notify pgrst, 'reload schema';
