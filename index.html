@@ -603,7 +603,7 @@
           <button class="record-tab" type="button" data-record-view="inquiry" aria-pressed="false"><span data-i18n="inquiriesTab">Inquiries</span><span class="record-tab-count" id="inquiriesTabCount">0</span></button>
         </div>
         <div class="toolbar-actions">
-          <input class="search" id="searchInput" type="search" placeholder="Search customer, phone, or event..." aria-label="Search orders" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchOrders">
+          <input class="search" id="searchInput" type="search" placeholder="Customer name, phone or order no." aria-label="Search orders" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchOrders">
           <select class="filter" id="statusFilter" aria-label="Filter by status" data-i18n-aria-label="filterByStatus">
             <option value="" data-i18n="allStatuses">All statuses</option>
             <option value="Draft" data-i18n="draft">Draft</option><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option>
@@ -713,7 +713,7 @@
         <div class="field" data-order-only><label for="partyDateAdditional" data-i18n="additionalPartyDate">Party date (additional)</label><input id="partyDateAdditional" name="partyDateAdditional" type="date"></div>
         <div class="field" data-order-only><label for="invitationCount"><span data-i18n="invitationCount">Number of invitations</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="invitationCount" name="invitationCount" type="number" min="0" step="1"></div>
         <div class="field full"><label for="requirements" data-i18n="requirements">Requirements</label><textarea id="requirements" name="requirements" placeholder="Any special requests or notes..." data-i18n-placeholder="requirementsPlaceholder"></textarea></div>
-        <div class="field full"><label for="tent" data-i18n="tentDetails">Main tent / setup details</label><input id="tent" name="tent" placeholder="Size, sections, layout..." data-i18n-placeholder="tentPlaceholder"></div>
+        <div class="field full" data-order-only><label for="tent" data-i18n="tentDetails">Main tent / setup details</label><input id="tent" name="tent" placeholder="Size, sections, layout..." data-i18n-placeholder="tentPlaceholder"></div>
         <div class="field"><label for="partyEndDate" data-i18n="partyEndDate">Removing date</label><input id="partyEndDate" name="partyEndDate" type="date"></div>
         <div class="field"><label for="partyEndTime" data-i18n="partyEndTime">Removing time</label><select id="partyEndTime" name="partyEndTime"><option value="" data-i18n="selectDeliveryTime">Select time</option></select></div>
         <div class="field"><label for="price" data-i18n="priceQuoted">Price quoted (BHD)</label><input id="price" name="price" type="number" min="0" step="0.001" placeholder="0.000"></div>
@@ -863,7 +863,7 @@
           subtitle: "Keep every customer, date, and event detail in one place.",
           newOrder: "New order", orderSummary: "Order summary", allOrders: "All orders",
           upcomingEvents: "Upcoming events", awaitingConfirmation: "Awaiting confirmation",
-          yourOrders: "Team orders", searchPlaceholder: "Search order no., customer, phone, or event...",
+          yourOrders: "Team orders", searchPlaceholder: "Customer name, phone or order no.",
           searchOrders: "Search orders", filterByStatus: "Filter by status",
           allStatuses: "All statuses", draft: "Draft", received: "Received", pending: "Pending",
           confirmed: "Confirmed", completed: "Completed", print: "Print", printOrder: "Print order", optional: "(optional)",
@@ -943,6 +943,7 @@
           customerMix: "{returning} returning · {firstTime} first-time",
           statusBreakdown: "Status breakdown",
           ordersTab: "Orders",
+          inquiryConfirmedHint: "Inquiry confirmed. Check the details, then select Save order to create the order.",
           inquiryFollowUp: "Inquiry follow-up",
           inquirySource: "How did the customer contact us?",
           selectOption: "Select",
@@ -1049,7 +1050,7 @@
           subtitle: "احتفظ ببيانات العملاء والتواريخ وتفاصيل المناسبات في مكان واحد.",
           newOrder: "طلب جديد", orderSummary: "ملخص الطلبات", allOrders: "جميع الطلبات",
           upcomingEvents: "المناسبات القادمة", awaitingConfirmation: "بانتظار التأكيد",
-          yourOrders: "طلبات الفريق", searchPlaceholder: "ابحث برقم الطلب أو العميل أو الهاتف أو المناسبة...",
+          yourOrders: "طلبات الفريق", searchPlaceholder: "اسم العميل أو الهاتف أو رقم الطلب",
           searchOrders: "البحث في الطلبات", filterByStatus: "تصفية حسب الحالة",
           allStatuses: "جميع الحالات", draft: "مسودة", received: "مستلم", pending: "قيد الانتظار",
           confirmed: "مؤكد", completed: "مكتمل", print: "طباعة", printOrder: "طباعة الطلب", optional: "(اختياري)",
@@ -1129,6 +1130,7 @@
           customerMix: "{returning} سابق · {firstTime} لأول مرة",
           statusBreakdown: "توزيع الحالات",
           ordersTab: "الطلبات",
+          inquiryConfirmedHint: "تم تأكيد الاستفسار. راجع التفاصيل ثم اختر حفظ الطلب لإنشاء الطلب.",
           inquiryFollowUp: "متابعة الاستفسار",
           inquirySource: "كيف تواصل العميل معنا؟",
           selectOption: "اختر",
@@ -1746,7 +1748,7 @@
 
       function requestOrderSerialNumber(orderId, orderDate) {
         const existingOrder = orders.find(order => order.id === orderId);
-        if (existingOrder && existingOrder.serialNumber) return Promise.resolve(existingOrder.serialNumber);
+        if (existingOrder && existingOrder.serialNumber && !isInquiry(existingOrder)) return Promise.resolve(existingOrder.serialNumber);
         if (pendingOrderSerialAllocations.has(orderId)) return pendingOrderSerialAllocations.get(orderId);
 
         const allocation = (async () => {
@@ -1756,7 +1758,7 @@
 
           const orderIndex = orders.findIndex(order => order.id === orderId);
           let serialNumber = data;
-          if (orderIndex >= 0) {
+          if (orderIndex >= 0 && !isInquiry(orders[orderIndex])) {
             if (orders[orderIndex].serialNumber) {
               serialNumber = orders[orderIndex].serialNumber;
             } else {
@@ -2187,31 +2189,60 @@
           </section>`;
       }
 
+      function toWesternDigits(value) {
+        return String(value || "").replace(/[\u0660-\u0669\u06F0-\u06F9]/g, digit => String(digit.charCodeAt(0) & 15));
+      }
+
+      function normalizePhone(value) {
+        const digits = toWesternDigits(value).replace(/\D/g, "").replace(/^00/, "");
+        return digits.length === 11 && digits.startsWith("973") ? digits.slice(3) : digits;
+      }
+
+      function normalizeSerial(value) {
+        return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      }
+
+      // Customer names filter the list; phone and serial terms are only set when the text looks like a number.
+      function parseSearch(value) {
+        const term = toWesternDigits(value).trim().toLowerCase();
+        const serial = normalizeSerial(term.replace(/^(order|inquiry)\s*#?\s*/, ""));
+        return {
+          term,
+          phone: /^[\d\s+().-]+$/.test(term) ? normalizePhone(term) : "",
+          serial: /\d/.test(serial) ? serial : ""
+        };
+      }
+
+      function matchesSearchNumber(order, search) {
+        return Boolean(search.phone && normalizePhone(order.phone).includes(search.phone))
+          || Boolean(search.serial && normalizeSerial(order.serialNumber).includes(search.serial));
+      }
+
+      // A complete phone or serial number that belongs to one record opens its details.
+      function openExactNumberMatch() {
+        const search = parseSearch(searchInput.value);
+        const matches = orders.filter(order =>
+          (search.phone.length >= 7 && normalizePhone(order.phone) === search.phone) ||
+          (search.serial && normalizeSerial(order.serialNumber) === search.serial));
+        if (!matches.length) return;
+        const inView = matches.some(order => isInquiry(order) === (recordView === "inquiry"));
+        if (!inView) setRecordView(isInquiry(matches[0]) ? "inquiry" : "order");
+        if (matches.length === 1) openOrderDetails(matches[0].id);
+      }
+
       function render() {
         const listRenderVersion = ++orderListRenderVersion;
         renderReminderButton();
-        const term = searchInput.value.trim().toLowerCase();
-        const serialTerm = term.replace(/^order\s*#?\s*/, "").replace(/[^a-z0-9]/g, "");
+        const search = parseSearch(searchInput.value);
         const status = statusFilter.value;
         const inquiryView = recordView === "inquiry";
         const orderRecords = getOrderRecords();
         const viewRecords = inquiryView ? orders.filter(isInquiry) : orderRecords;
         const visible = viewRecords.filter(order => {
-          const serialNumber = String(order.serialNumber || "").toLowerCase();
-          const haystack = [
-            serialNumber,
-            serialNumber && `#${serialNumber}`,
-            order.customer,
-            order.phone,
-            order.employeePhone,
-            order.partyType,
-            order.employee,
-            order.requirements,
-            order.tent
-          ].join(" ").toLowerCase();
-          const serialMatches = serialTerm && serialNumber.replace(/[^a-z0-9]/g, "").includes(serialTerm);
-          return (!term || haystack.includes(term) || serialMatches)
-            && (!status || order.status === status || serialMatches);
+          const numberMatches = matchesSearchNumber(order, search);
+          const nameMatches = String(order.customer || "").toLowerCase().includes(search.term);
+          return (nameMatches || numberMatches)
+            && (!status || order.status === status || numberMatches);
         }).sort((a, b) => getOrderSortTime(b) - getOrderSortTime(a));
 
         document.getElementById("ordersTabCount").textContent = orderRecords.length;
@@ -2520,11 +2551,12 @@
         employeeInput.select();
       }
 
-      function editOrder(id) {
+      // convertToOrder opens a confirmed inquiry as a new order; saving it turns the same record into an order.
+      function editOrder(id, convertToOrder = false) {
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser || order.ownerId !== currentUser.id) return;
 
-        const inquiry = isInquiry(order);
+        const inquiry = isInquiry(order) && !convertToOrder;
         resetOrderForm();
         form.dataset.recordType = inquiry ? "inquiry" : "order";
         setFormRecordType(inquiry);
@@ -2556,8 +2588,12 @@
         }
         updateAddressFields();
         form.dataset.isNew = "false";
-        setTranslatedText(document.getElementById("autosaveStatus"), recordKey("ownOrderViewHint", inquiry));
-        setTranslatedText(document.getElementById("dialogTitle"), recordKey("editEventOrder", inquiry));
+        setTranslatedText(document.getElementById("autosaveStatus"), convertToOrder ? "inquiryConfirmedHint" : recordKey("ownOrderViewHint", inquiry));
+        setTranslatedText(document.getElementById("dialogTitle"), convertToOrder ? "newEventOrder" : recordKey("editEventOrder", inquiry));
+        if (convertToOrder) {
+          form.elements.serialNumber.value = "";
+          form.elements.orderDate.value = "";
+        }
         dialog.showModal();
         form.elements.customer.focus();
       }
@@ -2730,7 +2766,7 @@
               "requirements", "tent", "partyEndDate", "partyEndTime", "price", "status"
             ]
           },
-          { title: "inquiryFollowUp", fields: inquiry ? inquiryOnlyFields : [] }
+          { title: "inquiryFollowUp", fields: inquiryOnlyFields }
         ];
         let hasDetails = false;
         sections.forEach(section => {
@@ -2933,7 +2969,16 @@
       enableReminderAlertsButton.addEventListener("click", enableReminderAlerts);
       document.getElementById("printButton").addEventListener("click", printOrderList);
       document.getElementById("reportPeriodSelect").addEventListener("change", updateReportPeriodControls);
-      searchInput.addEventListener("input", render);
+      searchInput.addEventListener("input", () => {
+        render();
+        openExactNumberMatch();
+      });
+      searchInput.addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+        const search = parseSearch(searchInput.value);
+        const rows = list.querySelectorAll("tr[data-order-id]");
+        if ((search.phone || search.serial) && rows.length === 1) openOrderDetails(rows[0].dataset.orderId);
+      });
       statusFilter.addEventListener("change", render);
       addressTypeSelect.addEventListener("change", updateAddressFields);
       languageSelect.addEventListener("change", changeLanguage);
@@ -3153,12 +3198,18 @@
             showToast(t("onlyOrderOwnerCanEdit"));
             return;
           }
-          const inquiry = existingOrder ? isInquiry(existingOrder) : form.dataset.recordType === "inquiry";
-          if (!inquiry) inquiryOnlyFields.forEach(name => { delete values[name]; });
+          const inquiry = form.dataset.recordType === "inquiry";
+          const converting = !inquiry && isInquiry(existingOrder);
+          if (!inquiry) {
+            inquiryOnlyFields.forEach(name => {
+              if (existingOrder && existingOrder[name]) values[name] = existingOrder[name];
+              else delete values[name];
+            });
+          }
           const previousPhotos = existingOrder && Array.isArray(existingOrder.photos) ? existingOrder.photos : [];
-          const orderDate = values.orderDate || (existingOrder && existingOrder.orderDate) || getCurrentOrderDate();
-          const createdAt = existingOrder && (existingOrder.createdAt || existingOrder.updatedAt) || new Date().toISOString();
-          let serialNumber = values.serialNumber || (existingOrder && existingOrder.serialNumber);
+          const orderDate = values.orderDate || (existingOrder && !converting && existingOrder.orderDate) || getCurrentOrderDate();
+          const createdAt = existingOrder && !converting && (existingOrder.createdAt || existingOrder.updatedAt) || new Date().toISOString();
+          let serialNumber = values.serialNumber || (existingOrder && !converting && existingOrder.serialNumber);
           if (!serialNumber && inquiry) serialNumber = createInquiryNumber();
           if (!serialNumber) {
             try {
@@ -3232,11 +3283,15 @@
           }
           setRecordView(inquiry ? "inquiry" : "order");
           dialog.close();
-          showToast(t(recordKey(existingIndex >= 0 ? "orderUpdated" : "orderSaved", inquiry)));
+          showToast(t(recordKey(existingIndex >= 0 && !converting ? "orderUpdated" : "orderSaved", inquiry)));
           checkPartyReminders();
           if (shouldPrint) {
             openOrderDetails(order.id);
             window.setTimeout(() => window.print(), 0);
+          }
+          if (inquiry && order.status === "Confirmed") {
+            if (shouldPrint) orderDetailsDialog.addEventListener("close", () => editOrder(order.id, true), { once: true });
+            else editOrder(order.id, true);
           }
         } finally {
           delete form.dataset.saving;
