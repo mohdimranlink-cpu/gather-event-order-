@@ -146,6 +146,11 @@
       padding: 17px 20px;
     }
     .toolbar h2 { font-size: 16px; letter-spacing: -.02em; margin: 0; }
+    .heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .record-tabs { background: #f1f4ef; border-radius: 9px; display: flex; gap: 4px; padding: 4px; }
+    .record-tab { background: transparent; border: 0; border-radius: 7px; color: var(--muted); font-weight: 650; min-height: 34px; padding: 0 13px; }
+    .record-tab[aria-pressed="true"] { background: white; box-shadow: 0 1px 4px rgba(32, 48, 37, .12); color: var(--ink); }
+    .record-tab-count { font-size: 11px; margin-inline-start: 4px; }
     .toolbar-actions { display: flex; flex: 1; gap: 9px; justify-content: flex-end; }
     .search {
       background: #fbfcfa;
@@ -328,7 +333,9 @@
       .topbar-actions #logoutButton { grid-column: 2; justify-self: end; min-height: 38px; padding: 0 10px; }
       main { padding: 29px 14px 48px; }
       .heading-row { align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 20px; }
-      .heading-row .button { width: 100%; }
+      .heading-actions, .heading-row .button { width: 100%; }
+      .record-tabs { margin-bottom: 12px; }
+      .record-tab { flex: 1; }
       .stats { gap: 8px; }
       .analytics { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stat { border-radius: 10px; padding: 12px 11px; }
@@ -416,7 +423,7 @@
       @bottom-right {
         color: #555;
         content: "Page " counter(page) " of " counter(pages);
-        font-size: 8pt;
+        font-size: 16pt;
       }
     }
     @page order-list-ar {
@@ -425,7 +432,7 @@
       @bottom-left {
         color: #555;
         content: "الصفحة " counter(page) " من " counter(pages);
-        font-size: 8pt;
+        font-size: 16pt;
       }
     }
   </style>
@@ -557,7 +564,10 @@
         <h1 data-i18n="eventOrders">Event orders</h1>
         <p class="subtitle" data-i18n="subtitle">Keep every customer, date, and event detail in one place.</p>
       </div>
-      <button class="button" id="newOrderButton" type="button"><span aria-hidden="true">＋</span> <span data-i18n="newOrder">New order</span></button>
+      <div class="heading-actions">
+        <button class="button secondary" id="newInquiryButton" type="button"><span aria-hidden="true">＋</span> <span data-i18n="newInquiry">New inquiry</span></button>
+        <button class="button" id="newOrderButton" type="button"><span aria-hidden="true">＋</span> <span data-i18n="newOrder">New order</span></button>
+      </div>
     </div>
 
     <section class="stats" aria-label="Order summary" data-i18n-aria-label="orderSummary">
@@ -587,7 +597,11 @@
 
     <section class="panel" aria-labelledby="ordersHeading">
       <div class="toolbar">
-        <h2 id="ordersHeading" data-i18n="yourOrders">Your orders</h2>
+        <h2 class="sr-only" id="ordersHeading" data-record-i18n="yourOrders" data-i18n="yourOrders">Your orders</h2>
+        <div class="record-tabs">
+          <button class="record-tab" type="button" data-record-view="order" aria-pressed="true"><span data-i18n="ordersTab">Orders</span><span class="record-tab-count" id="ordersTabCount">0</span></button>
+          <button class="record-tab" type="button" data-record-view="inquiry" aria-pressed="false"><span data-i18n="inquiriesTab">Inquiries</span><span class="record-tab-count" id="inquiriesTabCount">0</span></button>
+        </div>
         <div class="toolbar-actions">
           <input class="search" id="searchInput" type="search" placeholder="Search customer, phone, or event..." aria-label="Search orders" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchOrders">
           <select class="filter" id="statusFilter" aria-label="Filter by status" data-i18n-aria-label="filterByStatus">
@@ -696,26 +710,37 @@
         <div class="field"><label for="deliveryDate" data-i18n="deliveryDate">Delivery date</label><input id="deliveryDate" name="deliveryDate" type="date"></div>
         <div class="field"><label for="deliveryTime" data-i18n="deliveryTime">Delivery time</label><select id="deliveryTime" name="deliveryTime"><option value="" data-i18n="selectDeliveryTime">Select time</option></select></div>
         <div class="field"><label for="partyType" data-i18n="partyType">Party type</label><input id="partyType" name="partyType" placeholder="Wedding, birthday..." data-i18n-placeholder="partyTypePlaceholder"></div>
-        <div class="field"><label for="partyDateAdditional" data-i18n="additionalPartyDate">Party date (additional)</label><input id="partyDateAdditional" name="partyDateAdditional" type="date"></div>
-        <div class="field"><label for="invitationCount"><span data-i18n="invitationCount">Number of invitations</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="invitationCount" name="invitationCount" type="number" min="0" step="1"></div>
+        <div class="field" data-order-only><label for="partyDateAdditional" data-i18n="additionalPartyDate">Party date (additional)</label><input id="partyDateAdditional" name="partyDateAdditional" type="date"></div>
+        <div class="field" data-order-only><label for="invitationCount"><span data-i18n="invitationCount">Number of invitations</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="invitationCount" name="invitationCount" type="number" min="0" step="1"></div>
         <div class="field full"><label for="requirements" data-i18n="requirements">Requirements</label><textarea id="requirements" name="requirements" placeholder="Any special requests or notes..." data-i18n-placeholder="requirementsPlaceholder"></textarea></div>
         <div class="field full"><label for="tent" data-i18n="tentDetails">Main tent / setup details</label><input id="tent" name="tent" placeholder="Size, sections, layout..." data-i18n-placeholder="tentPlaceholder"></div>
         <div class="field"><label for="partyEndDate" data-i18n="partyEndDate">Removing date</label><input id="partyEndDate" name="partyEndDate" type="date"></div>
         <div class="field"><label for="partyEndTime" data-i18n="partyEndTime">Removing time</label><select id="partyEndTime" name="partyEndTime"><option value="" data-i18n="selectDeliveryTime">Select time</option></select></div>
         <div class="field"><label for="price" data-i18n="priceQuoted">Price quoted (BHD)</label><input id="price" name="price" type="number" min="0" step="0.001" placeholder="0.000"></div>
-        <div class="field"><label for="status" data-i18n="orderStatus">Order status</label><select id="status" name="status"><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option><option value="Draft" data-i18n="draft">Draft</option></select></div>
+        <div class="field"><label for="status" data-form-i18n="orderStatus" data-i18n="orderStatus">Order status</label><select id="status" name="status"><option value="Received" data-i18n="received">Received</option><option value="Pending" data-i18n="pending">Pending</option><option value="Confirmed" data-i18n="confirmed">Confirmed</option><option value="Completed" data-i18n="completed">Completed</option><option value="Draft" data-i18n="draft">Draft</option></select></div>
+      </div>
+      <div data-inquiry-fields hidden>
+        <div class="section-label" style="margin-top:22px" data-i18n="inquiryFollowUp">Inquiry follow-up</div>
+        <div class="fields">
+          <div class="field"><label for="inquirySource" data-i18n="inquirySource">How did the customer contact us?</label><select id="inquirySource" name="inquirySource"><option value="" data-i18n="selectOption">Select</option><option value="Phone" data-i18n="sourcePhone">Phone call</option><option value="WhatsApp" data-i18n="sourceWhatsApp">WhatsApp</option><option value="Instagram" data-i18n="sourceInstagram">Instagram</option><option value="Walk-in" data-i18n="sourceWalkIn">Walk-in</option><option value="Referral" data-i18n="sourceReferral">Referral</option><option value="Website" data-i18n="sourceWebsite">Website</option><option value="Other" data-i18n="sourceOther">Other</option></select></div>
+          <div class="field"><label for="interestLevel" data-i18n="interestLevel">Interest level</label><select id="interestLevel" name="interestLevel"><option value="" data-i18n="selectOption">Select</option><option value="High" data-i18n="interestHigh">High</option><option value="Medium" data-i18n="interestMedium">Medium</option><option value="Low" data-i18n="interestLow">Low</option></select></div>
+          <div class="field"><label for="followUpDate" data-i18n="followUpDate">Follow-up date</label><input id="followUpDate" name="followUpDate" type="date"></div>
+          <div class="field"><label for="expectedGuests" data-i18n="expectedGuests">Expected number of guests</label><input id="expectedGuests" name="expectedGuests" type="number" min="0" step="1"></div>
+          <div class="field"><label for="customerBudget" data-i18n="customerBudget">Customer budget (BHD)</label><input id="customerBudget" name="customerBudget" type="number" min="0" step="0.001" placeholder="0.000"></div>
+          <div class="field full"><label for="followUpNotes" data-i18n="followUpNotes">Follow-up notes</label><textarea id="followUpNotes" name="followUpNotes" placeholder="What was discussed and what to do next..." data-i18n-placeholder="followUpNotesPlaceholder"></textarea></div>
+        </div>
       </div>
       <div class="fields" style="margin-top:18px">
         <div class="field full">
-          <label for="orderPhotos" data-i18n="orderPhotos">Order pictures</label>
+          <label for="orderPhotos" data-form-i18n="orderPhotos" data-i18n="orderPhotos">Order pictures</label>
           <input id="orderPhotos" type="file" accept="image/*" multiple>
-          <div class="subtext" data-i18n="orderPhotosHint">Add up to 5 pictures, maximum 5 MB each. They upload when you save the order.</div>
+          <div class="subtext" data-form-i18n="orderPhotosHint" data-i18n="orderPhotosHint">Add up to 5 pictures, maximum 5 MB each. They upload when you save the order.</div>
           <div class="photo-preview-list" id="orderPhotoPreviews"></div>
         </div>
       </div>
       <div class="form-actions">
         <button class="button secondary" id="cancelButton" type="button" data-i18n="close">Close</button>
-        <button class="button" type="submit" data-i18n="saveOrder">Save order</button>
+        <button class="button" type="submit" data-form-i18n="saveOrder" data-i18n="saveOrder">Save order</button>
         <button class="button secondary" id="printOrderButton" type="submit" data-i18n="print">Print</button>
       </div>
     </form>
@@ -724,7 +749,7 @@
   <dialog id="orderDetailsDialog" aria-labelledby="orderDetailsTitle">
     <div class="form-head order-details-head">
       <div>
-        <h2 id="orderDetailsTitle" data-i18n="orderDetails">Order details</h2>
+        <h2 id="orderDetailsTitle" data-form-i18n="orderDetails" data-i18n="orderDetails">Order details</h2>
         <div class="order-details-meta">
           <span id="orderDetailsSerial"></span>
           <span id="orderDetailsSavedDate"></span>
@@ -737,7 +762,7 @@
     </div>
     <div class="order-details-body" id="orderDetailsContent"></div>
     <div class="form-actions">
-      <button class="button secondary" id="printOrderDetailsButton" type="button" data-i18n="printOrder">Print order</button>
+      <button class="button secondary" id="printOrderDetailsButton" type="button" data-form-i18n="printOrder" data-i18n="printOrder">Print order</button>
       <button class="button secondary" id="dismissOrderDetailsButton" type="button" data-i18n="close">Close</button>
     </div>
   </dialog>
@@ -823,7 +848,7 @@
           reminderHistorySaveError: "Could not save reminder history. A reminder may repeat after reloading.",
           reminderNotificationError: "Could not show a system notification. Keep the app open to see in-app alerts.",
           orderTranslationLoading: "Preparing private on-device translation. First use downloads a language model; your order text stays on this device.",
-          orderTranslationFailed: "On-device translation failed. Check your connection and reload; Arabic text remains unchanged.",
+          orderTranslationFailed: "On-device translation failed. Check your connection and reload; the original text remains unchanged.",
           orderTextTranslating: "Translating…",
           translate: "Translate", showOriginal: "Show original",
           loadingOrders: "Loading your orders…",
@@ -916,7 +941,47 @@
           viewOnly: "View only", businessAnalytics: "Business analytics", quotedRevenue: "Quoted revenue",
           confirmedRevenue: "Confirmed: {amount}", thisMonth: "Events this month",
           customerMix: "{returning} returning · {firstTime} first-time",
-          statusBreakdown: "Status breakdown"
+          statusBreakdown: "Status breakdown",
+          ordersTab: "Orders",
+          inquiryFollowUp: "Inquiry follow-up",
+          inquirySource: "How did the customer contact us?",
+          selectOption: "Select",
+          sourcePhone: "Phone call",
+          sourceWhatsApp: "WhatsApp",
+          sourceInstagram: "Instagram",
+          sourceWalkIn: "Walk-in",
+          sourceReferral: "Referral",
+          sourceWebsite: "Website",
+          sourceOther: "Other",
+          interestLevel: "Interest level",
+          interestHigh: "High",
+          interestMedium: "Medium",
+          interestLow: "Low",
+          followUpDate: "Follow-up date",
+          expectedGuests: "Expected number of guests",
+          customerBudget: "Customer budget (BHD)",
+          followUpNotes: "Follow-up notes",
+          followUpNotesPlaceholder: "What was discussed and what to do next...",
+          inquiriesTab: "Inquiries",
+          newInquiry: "New inquiry",
+          yourInquiries: "Team inquiries",
+          newEventInquiry: "New event inquiry",
+          editEventInquiry: "Edit event inquiry",
+          inquirySaveHint: "Inquiry details are saved when you select Save inquiry.",
+          inquiryStatus: "Inquiry status",
+          saveInquiry: "Save inquiry",
+          inquiryNumberLabel: "Inquiry #{serial}",
+          noInquiries: "No inquiries yet",
+          addFirstInquiry: "Add your first inquiry to get started.",
+          noMatchingInquiries: "No matching inquiries",
+          inquiryUpdated: "Inquiry updated",
+          inquirySaved: "Inquiry saved",
+          inquiryPhotos: "Inquiry pictures",
+          inquiryPhotosHint: "Add up to 5 pictures, maximum 5 MB each. They upload when you save the inquiry.",
+          inquiryDetails: "Inquiry details",
+          printInquiry: "Print inquiry",
+          ownInquiryViewHint: "Use Edit in the list to change this inquiry. Its history below shows who changed it and what changed.",
+          sharedInquiryViewHint: "Read-only. The history below shows who changed this inquiry and what changed."
         },
         ar: {
           language: "اللغة", localStorageNote: "تُحفظ الطلبات على هذا الجهاز فقط",
@@ -969,7 +1034,7 @@
           reminderHistorySaveError: "تعذّر حفظ سجل التذكيرات. قد يتكرر التذكير بعد إعادة تحميل الصفحة.",
           reminderNotificationError: "تعذّر عرض إشعار النظام. أبقِ التطبيق مفتوحًا لرؤية التنبيهات داخله.",
           orderTranslationLoading: "جارٍ إعداد الترجمة الخاصة على الجهاز. عند الاستخدام الأول، سيتم تنزيل نموذج اللغة؛ وسيبقى نص الطلب على هذا الجهاز.",
-          orderTranslationFailed: "تعذّرت الترجمة على الجهاز. تحقق من الاتصال وأعد تحميل الصفحة؛ سيبقى النص العربي كما هو.",
+          orderTranslationFailed: "تعذّرت الترجمة على الجهاز. تحقق من الاتصال وأعد تحميل الصفحة؛ سيبقى النص الأصلي كما هو.",
           orderTextTranslating: "جارٍ الترجمة…",
           translate: "ترجمة", showOriginal: "عرض النص الأصلي",
           loadingOrders: "جارٍ تحميل طلباتك…",
@@ -1062,7 +1127,47 @@
           viewOnly: "للعرض فقط", businessAnalytics: "تحليلات الأعمال", quotedRevenue: "قيمة العروض",
           confirmedRevenue: "مؤكد: {amount}", thisMonth: "مناسبات هذا الشهر",
           customerMix: "{returning} سابق · {firstTime} لأول مرة",
-          statusBreakdown: "توزيع الحالات"
+          statusBreakdown: "توزيع الحالات",
+          ordersTab: "الطلبات",
+          inquiryFollowUp: "متابعة الاستفسار",
+          inquirySource: "كيف تواصل العميل معنا؟",
+          selectOption: "اختر",
+          sourcePhone: "مكالمة هاتفية",
+          sourceWhatsApp: "واتساب",
+          sourceInstagram: "إنستغرام",
+          sourceWalkIn: "زيارة مباشرة",
+          sourceReferral: "توصية",
+          sourceWebsite: "الموقع الإلكتروني",
+          sourceOther: "أخرى",
+          interestLevel: "مستوى الاهتمام",
+          interestHigh: "مرتفع",
+          interestMedium: "متوسط",
+          interestLow: "منخفض",
+          followUpDate: "تاريخ المتابعة",
+          expectedGuests: "عدد الضيوف المتوقع",
+          customerBudget: "ميزانية العميل (د.ب)",
+          followUpNotes: "ملاحظات المتابعة",
+          followUpNotesPlaceholder: "ما تمت مناقشته والخطوة التالية...",
+          inquiriesTab: "الاستفسارات",
+          newInquiry: "استفسار جديد",
+          yourInquiries: "استفسارات الفريق",
+          newEventInquiry: "استفسار مناسبة جديد",
+          editEventInquiry: "تعديل استفسار المناسبة",
+          inquirySaveHint: "تُحفظ تفاصيل الاستفسار عند اختيار حفظ الاستفسار.",
+          inquiryStatus: "حالة الاستفسار",
+          saveInquiry: "حفظ الاستفسار",
+          inquiryNumberLabel: "الاستفسار رقم {serial}",
+          noInquiries: "لا توجد استفسارات بعد",
+          addFirstInquiry: "أضف أول استفسار للبدء.",
+          noMatchingInquiries: "لا توجد استفسارات مطابقة",
+          inquiryUpdated: "تم تحديث الاستفسار",
+          inquirySaved: "تم حفظ الاستفسار",
+          inquiryPhotos: "صور الاستفسار",
+          inquiryPhotosHint: "أضف حتى 5 صور، بحد أقصى 5 ميجابايت لكل صورة. سيتم رفعها عند حفظ الاستفسار.",
+          inquiryDetails: "تفاصيل الاستفسار",
+          printInquiry: "طباعة الاستفسار",
+          ownInquiryViewHint: "استخدم زر «تعديل» في القائمة لتعديل الاستفسار. يعرض السجل أدناه من عدّله وما الذي تغيّر.",
+          sharedInquiryViewHint: "للعرض فقط. يعرض السجل أدناه من عدّل الاستفسار وما الذي تغيّر."
         }
       };
       const form = document.getElementById("orderForm");
@@ -1114,13 +1219,14 @@
       let reminderAudioContext = null;
       let language = loadLanguage();
       let orders = loadOrders();
-      let orderTranslatorPromise = null;
-      let localOrderTranslatorPromise = null;
+      const orderTranslatorPromises = new Map();
+      const localOrderTranslatorPromises = new Map();
       let orderTranslationNoticeShown = false;
       let orderTranslationLoadingNoticeShown = false;
       let orderListRenderVersion = 0;
       let orderDetailsRenderVersion = 0;
       const orderTextTranslationCache = new Map();
+      const orderTextTranslationPromises = new Map();
       let toastTimer;
       let supabaseClient = null;
       let cloudReady = false;
@@ -1129,6 +1235,68 @@
       const pendingOrderNotificationIds = new Set();
       let currentUser = null;
       let passwordRecoveryActive = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
+
+      // Inquiries share the order form and the event_orders table; data.recordType tells them apart.
+      const inquiryTextKeys = {
+        yourOrders: "yourInquiries", newEventOrder: "newEventInquiry", editEventOrder: "editEventInquiry",
+        autoSaveHint: "inquirySaveHint", orderStatus: "inquiryStatus", saveOrder: "saveInquiry",
+        orderNumberLabel: "inquiryNumberLabel", noOrders: "noInquiries", addFirstOrder: "addFirstInquiry",
+        noMatches: "noMatchingInquiries", orderUpdated: "inquiryUpdated", orderSaved: "inquirySaved",
+        orderPhotos: "inquiryPhotos", orderPhotosHint: "inquiryPhotosHint", orderDetails: "inquiryDetails",
+        printOrder: "printInquiry", ownOrderViewHint: "ownInquiryViewHint", sharedOrderViewHint: "sharedInquiryViewHint"
+      };
+      const inquiryOnlyFields = ["inquirySource", "interestLevel", "followUpDate", "expectedGuests", "customerBudget", "followUpNotes"];
+      let recordView = "order";
+
+      function isInquiry(record) {
+        return Boolean(record) && record.recordType === "inquiry";
+      }
+
+      function getOrderRecords() {
+        return orders.filter(order => !isInquiry(order));
+      }
+
+      function recordKey(key, inquiry) {
+        return inquiry ? inquiryTextKeys[key] || key : key;
+      }
+
+      function setTranslatedText(element, key) {
+        element.dataset.i18n = key;
+        element.textContent = t(key);
+      }
+
+      function setFormRecordType(inquiry) {
+        document.querySelector("[data-inquiry-fields]").hidden = !inquiry;
+        document.querySelectorAll("[data-order-only]").forEach(field => { field.hidden = inquiry; });
+        document.querySelectorAll("[data-form-i18n]").forEach(element => {
+          setTranslatedText(element, recordKey(element.dataset.formI18n, inquiry));
+        });
+      }
+
+      function setRecordView(view) {
+        recordView = view;
+        const inquiry = view === "inquiry";
+        document.querySelectorAll("[data-record-view]").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.recordView === view));
+        });
+        document.querySelectorAll("[data-record-i18n]").forEach(element => {
+          setTranslatedText(element, recordKey(element.dataset.recordI18n, inquiry));
+        });
+        updateReportPeriodControls();
+        render();
+      }
+
+      function createInquiryNumber() {
+        const now = new Date();
+        const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(part => String(part).padStart(2, "0")).join("");
+        return `INQ-${getCurrentOrderDate().replace(/-/g, "")}-${time}`;
+      }
+
+      // form.reset() leaves hidden inputs untouched, so the previous record's number would carry over.
+      function resetOrderForm() {
+        form.reset();
+        form.querySelectorAll('input[type="hidden"]').forEach(input => { input.value = ""; });
+      }
 
       function updateAddressFields() {
         const addressType = addressTypeSelect.value;
@@ -1282,7 +1450,7 @@
         ).map(order => {
           const data = { ...order };
           delete data._notifyTeam;
-          if (notificationOrderIds.has(order.id)) data._notifyTeam = true;
+          if (notificationOrderIds.has(order.id) && !isInquiry(order)) data._notifyTeam = true;
           return {
             id: order.id,
             owner_id: order.ownerId,
@@ -1641,7 +1809,7 @@
       function getAssignedUpcomingEvents() {
         const employeeName = getEmployeeName().trim().replace(/\s+/g, " ").toLowerCase();
         if (!employeeName) return [];
-        return orders.flatMap(order => {
+        return getOrderRecords().flatMap(order => {
           if (
             String(order.employee || "").trim().replace(/\s+/g, " ").toLowerCase() !== employeeName ||
             String(order.status || "").toLowerCase() === "completed"
@@ -1840,13 +2008,16 @@
         const now = new Date();
         if (!weekInput.value) weekInput.value = getISOWeekInputValue(now);
         if (!monthInput.value) monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        weekInput.hidden = period !== "weekly";
-        monthInput.hidden = period !== "monthly";
+        const reportsHidden = recordView === "inquiry";
+        document.getElementById("reportPeriodSelect").hidden = reportsHidden;
+        document.getElementById("printButton").hidden = reportsHidden;
+        weekInput.hidden = reportsHidden || period !== "weekly";
+        monthInput.hidden = reportsHidden || period !== "monthly";
       }
 
       function getPrintReportSelection() {
         const period = document.getElementById("reportPeriodSelect").value;
-        if (period === "all") return { period, orders: [...orders], label: "", undatedCount: 0 };
+        if (period === "all") return { period, orders: getOrderRecords(), label: "", undatedCount: 0 };
 
         const locale = language === "ar" ? "ar" : "en";
         const dateOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -1883,7 +2054,7 @@
 
         const periodOrders = [];
         let undatedCount = 0;
-        orders.forEach(order => {
+        getOrderRecords().forEach(order => {
           const savedAt = getOrderSavedDate(order);
           if (!savedAt) {
             undatedCount += 1;
@@ -2022,7 +2193,10 @@
         const term = searchInput.value.trim().toLowerCase();
         const serialTerm = term.replace(/^order\s*#?\s*/, "").replace(/[^a-z0-9]/g, "");
         const status = statusFilter.value;
-        const visible = orders.filter(order => {
+        const inquiryView = recordView === "inquiry";
+        const orderRecords = getOrderRecords();
+        const viewRecords = inquiryView ? orders.filter(isInquiry) : orderRecords;
+        const visible = viewRecords.filter(order => {
           const serialNumber = String(order.serialNumber || "").toLowerCase();
           const haystack = [
             serialNumber,
@@ -2040,12 +2214,14 @@
             && (!status || order.status === status || serialMatches);
         }).sort((a, b) => getOrderSortTime(b) - getOrderSortTime(a));
 
-        document.getElementById("allCount").textContent = orders.length;
-        document.getElementById("upcomingCount").textContent = orders.filter(order => order.partyDate && order.partyDate >= new Date().toISOString().slice(0, 10) && order.status !== "Completed").length;
-        document.getElementById("pendingCount").textContent = orders.filter(order => order.status === "Pending" || order.status === "Received").length;
+        document.getElementById("ordersTabCount").textContent = orderRecords.length;
+        document.getElementById("inquiriesTabCount").textContent = orders.length - orderRecords.length;
+        document.getElementById("allCount").textContent = orderRecords.length;
+        document.getElementById("upcomingCount").textContent = orderRecords.filter(order => order.partyDate && order.partyDate >= new Date().toISOString().slice(0, 10) && order.status !== "Completed").length;
+        document.getElementById("pendingCount").textContent = orderRecords.filter(order => order.status === "Pending" || order.status === "Received").length;
 
-        const quotedRevenue = orders.reduce((sum, order) => sum + (Number.parseFloat(order.price) || 0), 0);
-        const confirmedRevenue = orders
+        const quotedRevenue = orderRecords.reduce((sum, order) => sum + (Number.parseFloat(order.price) || 0), 0);
+        const confirmedRevenue = orderRecords
           .filter(order => order.status === "Confirmed" || order.status === "Completed")
           .reduce((sum, order) => sum + (Number.parseFloat(order.price) || 0), 0);
         const formatBhd = amount => `${amount.toFixed(3)} BHD`;
@@ -2055,17 +2231,17 @@
 
         const now = new Date();
         const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        const monthOrders = orders.filter(order => typeof order.partyDate === "string" && order.partyDate.startsWith(monthPrefix));
-        const returning = orders.filter(order => order.customerType === "Returning").length;
-        const firstTime = orders.filter(order => order.customerType !== "Returning").length;
+        const monthOrders = orderRecords.filter(order => typeof order.partyDate === "string" && order.partyDate.startsWith(monthPrefix));
+        const returning = orderRecords.filter(order => order.customerType === "Returning").length;
+        const firstTime = orderRecords.filter(order => order.customerType !== "Returning").length;
         document.getElementById("monthEventCount").textContent = monthOrders.length;
         document.getElementById("customerMixDetail").textContent =
           t("customerMix").replace("{returning}", returning).replace("{firstTime}", firstTime);
 
         const statusKeys = ["Received", "Pending", "Confirmed", "Completed", "Draft"];
-        const maxStatusCount = Math.max(1, ...statusKeys.map(key => orders.filter(order => (order.status || "Received") === key).length));
+        const maxStatusCount = Math.max(1, ...statusKeys.map(key => orderRecords.filter(order => (order.status || "Received") === key).length));
         document.getElementById("statusBars").innerHTML = statusKeys.map(key => {
-          const count = orders.filter(order => (order.status || "Received") === key).length;
+          const count = orderRecords.filter(order => (order.status || "Received") === key).length;
           const width = count ? Math.round((count / maxStatusCount) * 100) : 0;
           return `<div class="status-row">
             <span>${escapeHtml(t(key.toLowerCase()))}</span>
@@ -2075,42 +2251,56 @@
         }).join("");
 
         if (!visible.length) {
-          const isEmpty = orders.length === 0;
-          list.innerHTML = `<div class="empty"><strong>${isEmpty ? t("noOrders") : t("noMatches")}</strong>${isEmpty ? t("addFirstOrder") : t("tryAnotherSearch")}</div>`;
+          const isEmpty = viewRecords.length === 0;
+          list.innerHTML = `<div class="empty"><strong>${isEmpty ? t(recordKey("noOrders", inquiryView)) : t(recordKey("noMatches", inquiryView))}</strong>${isEmpty ? t(recordKey("addFirstOrder", inquiryView)) : t("tryAnotherSearch")}</div>`;
           return;
         }
 
         list.innerHTML = `<div class="table-wrap"><table>
-          <thead><tr><th>${t("serialNo")}</th><th>${t("customer")}</th><th>${t("employeeName")}</th><th>${t("event")}</th><th>${t("deliveryDateColumn")}</th><th>${t("customerPhoneColumn")}</th><th>${t("requirements")}</th><th>${t("orderStatus")}</th><th>${t("actions")}</th></tr></thead>
+          <thead><tr><th>${t("serialNo")}</th><th>${t("customer")}</th><th>${t("employeeName")}</th><th>${t("event")}</th><th>${t("deliveryDateColumn")}</th><th>${t("customerPhoneColumn")}</th><th>${t("requirements")}</th><th>${t(recordKey("orderStatus", inquiryView))}</th><th>${t("actions")}</th></tr></thead>
           <tbody>${visible.map(order => {
             const badgeClass = String(order.status || "Received").toLowerCase();
             const requirementsText = String(order.requirements || "—");
             const hasArabicRequirement = containsArabicText(requirementsText);
             return `<tr data-order-id="${escapeHtml(order.id)}">
               <td data-label="${escapeHtml(t("serialNo"))}"><strong>${escapeHtml(order.serialNumber || "—")}</strong></td>
-              <td data-label="${escapeHtml(t("customer"))}"><div class="customer"><span data-order-translation>${escapeHtml(order.customer)}</span></div><div class="subtext">${escapeHtml(order.customerType === "First time" ? t("firstTime") : t("returning"))}</div></td>
-              <td data-label="${escapeHtml(t("employeeName"))}"><div class="customer"><span data-order-translation>${escapeHtml(order.employee || "—")}</span></div><div class="subtext">${escapeHtml(order.employeePhone || "—")}</div></td>
-              <td data-label="${escapeHtml(t("event"))}"><span data-order-translation>${escapeHtml(order.partyType || "—")}</span></td>
+              <td data-label="${escapeHtml(t("customer"))}"><div class="customer"><span data-order-translation="person">${escapeHtml(order.customer)}</span></div><div class="subtext">${escapeHtml(order.customerType === "First time" ? t("firstTime") : t("returning"))}</div></td>
+              <td data-label="${escapeHtml(t("employeeName"))}"><div class="customer"><span data-order-translation="person">${escapeHtml(order.employee || "—")}</span></div><div class="subtext">${escapeHtml(order.employeePhone || "—")}</div></td>
+              <td data-label="${escapeHtml(t("event"))}"><span data-order-translation="event">${escapeHtml(order.partyType || "—")}</span></td>
               <td data-label="${escapeHtml(t("deliveryDateColumn"))}">${formatDelivery(order.deliveryDate, order.deliveryTime)}</td>
               <td data-label="${escapeHtml(t("customerPhoneColumn"))}">${escapeHtml(order.phone || "—")}</td>
-              <td data-label="${escapeHtml(t("requirements"))}"><div class="requirements-cell"><div class="requirements-text" title="${escapeHtml(requirementsText)}"><span data-requirement-text>${escapeHtml(requirementsText)}</span></div>${hasArabicRequirement ? `<button class="translate-button" data-translate-requirement="${escapeHtml(order.id)}" type="button">${t("translate")}</button>` : ""}</div></td>
-              <td data-label="${escapeHtml(t("orderStatus"))}"><span class="badge ${badgeClass}">${escapeHtml(t(String(order.status || "Received").toLowerCase()))}</span></td>
+              <td data-label="${escapeHtml(t("requirements"))}"><div class="requirements-cell"><div class="requirements-text" title="${escapeHtml(requirementsText)}"><span data-requirement-text data-order-translation="requirements">${escapeHtml(requirementsText)}</span></div>${(language === "en" ? hasArabicRequirement : containsLatinText(requirementsText)) ? `<button class="translate-button" data-translate-requirement="${escapeHtml(order.id)}" type="button">${t("translate")}</button>` : ""}</div></td>
+              <td data-label="${escapeHtml(t(recordKey("orderStatus", inquiryView)))}"><span class="badge ${badgeClass}">${escapeHtml(t(String(order.status || "Received").toLowerCase()))}</span>${inquiryView && order.followUpDate ? `<div class="subtext">${escapeHtml(t("followUpDate"))}: ${escapeHtml(formatDate(order.followUpDate))}</div>` : ""}</td>
               <td data-label="${escapeHtml(t("actions"))}"><div class="row-actions"><button class="icon-button" data-view="${escapeHtml(order.id)}" type="button" aria-label="${t("viewDetails")} ${escapeHtml(order.customer)}">${t("viewDetails")}</button>${currentUser && order.ownerId === currentUser.id ? `<button class="icon-button" data-edit="${escapeHtml(order.id)}" type="button">${t("edit")}</button>` : `<span class="subtext">${escapeHtml(t("viewOnly"))}</span>`}</div></td>
             </tr>`;
           }).join("")}</tbody>
         </table></div>`;
 
-        if (language === "en") {
-          list.querySelectorAll("[data-order-translation]").forEach(element => {
-            const originalText = element.textContent;
-            if (!containsArabicText(originalText)) return;
-            element.textContent = t("orderTextTranslating");
-            translateOrderTextOnDevice(originalText).then(translatedText => {
-              if (listRenderVersion !== orderListRenderVersion || language !== "en" || !element.isConnected) return;
-              element.textContent = translatedText;
-            });
+        list.querySelectorAll("[data-order-translation]").forEach(element => {
+          const originalText = element.textContent;
+          const field = element.dataset.orderTranslation;
+          const targetLanguage = language;
+          const sourceLanguage = targetLanguage === "en" ? "ar" : "en";
+          if (language === "ar" && field !== "event" && field !== "requirements") return;
+          if (language === "en" && field === "requirements") return;
+          const hasSourceScript = sourceLanguage === "ar" ? containsArabicText(originalText) : containsLatinText(originalText);
+          if (!hasSourceScript) return;
+          element.textContent = t("orderTextTranslating");
+          translateOrderTextOnDevice(originalText, sourceLanguage, targetLanguage).then(translatedText => {
+            if (listRenderVersion !== orderListRenderVersion || language !== targetLanguage || !element.isConnected) return;
+            element.textContent = translatedText;
+            if (field === "requirements" && translatedText !== originalText) {
+              const requirementsContainer = element.closest(".requirements-text");
+              const translateButton = element.closest("td").querySelector("[data-translate-requirement]");
+              requirementsContainer.title = translatedText;
+              requirementsContainer.classList.add("translated");
+              if (translateButton) {
+                translateButton.dataset.translated = "true";
+                translateButton.textContent = t("showOriginal");
+              }
+            }
           });
-        }
+        });
       }
 
       function showToast(message) {
@@ -2192,16 +2382,24 @@
         return /[\u0621-\u064A\u064B-\u065F\u066E-\u06D3\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(value || ""));
       }
 
-      function getLocalOrderTranslator() {
-        if (!localOrderTranslatorPromise) {
+      function containsLatinText(value) {
+        return /[A-Za-z]/.test(String(value || ""));
+      }
+
+      function getLocalOrderTranslator(sourceLanguage, targetLanguage) {
+        const languagePair = `${sourceLanguage}-${targetLanguage}`;
+        if (!localOrderTranslatorPromises.has(languagePair)) {
           if (!orderTranslationLoadingNoticeShown) {
             orderTranslationLoadingNoticeShown = true;
             showToast(t("orderTranslationLoading"));
           }
-          localOrderTranslatorPromise = (async () => {
+          const translatorPromise = (async () => {
             const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
-            const translate = await pipeline("translation", "Xenova/opus-mt-ar-en", {
-              revision: "09c7556866400dcc53562ba8d7035119e7d9a2c1",
+            const revision = languagePair === "en-ar"
+              ? "034a684356c19021a187cda4d7f823298b913921"
+              : "09c7556866400dcc53562ba8d7035119e7d9a2c1";
+            const translate = await pipeline("translation", `Xenova/opus-mt-${languagePair}`, {
+              revision,
               dtype: "q8"
             });
             return {
@@ -2215,18 +2413,19 @@
               }
             };
           })().catch(error => {
-            localOrderTranslatorPromise = null;
+            localOrderTranslatorPromises.delete(languagePair);
             throw error;
           });
+          localOrderTranslatorPromises.set(languagePair, translatorPromise);
         }
-        return localOrderTranslatorPromise;
+        return localOrderTranslatorPromises.get(languagePair);
       }
 
-      async function createOrderTranslator() {
+      async function createOrderTranslator(sourceLanguage, targetLanguage) {
         const nativeTranslator = window.Translator;
         if (nativeTranslator && typeof nativeTranslator.create === "function") {
           try {
-            const options = { sourceLanguage: "ar", targetLanguage: "en" };
+            const options = { sourceLanguage, targetLanguage };
             const availability = typeof nativeTranslator.availability === "function"
               ? await nativeTranslator.availability(options)
               : "available";
@@ -2237,70 +2436,85 @@
             console.warn("Browser translation is unavailable; loading the on-device model:", error);
           }
         }
-        return { kind: "local", translator: await getLocalOrderTranslator() };
+        return { kind: "local", translator: await getLocalOrderTranslator(sourceLanguage, targetLanguage) };
       }
 
-      async function translateOrderTextOnDevice(value) {
+      async function translateOrderTextOnDevice(value, sourceLanguage, targetLanguage) {
         const text = String(value || "");
-        if (!containsArabicText(text)) return text;
-        if (orderTextTranslationCache.has(text)) return orderTextTranslationCache.get(text);
+        const hasSourceScript = sourceLanguage === "ar" ? containsArabicText(text) : containsLatinText(text);
+        if (!hasSourceScript) return text;
+        const cacheKey = `${sourceLanguage}-${targetLanguage}:${text}`;
+        if (orderTextTranslationCache.has(cacheKey)) return orderTextTranslationCache.get(cacheKey);
+        if (orderTextTranslationPromises.has(cacheKey)) return orderTextTranslationPromises.get(cacheKey);
 
-        try {
-          if (!orderTranslatorPromise) {
-            orderTranslatorPromise = createOrderTranslator().catch(error => {
-              orderTranslatorPromise = null;
-              throw error;
-            });
-          }
-          let selectedTranslator = await orderTranslatorPromise;
-          let translatedText;
+        const translationPromise = (async () => {
           try {
-            translatedText = await selectedTranslator.translator.translate(text);
+            const languagePair = `${sourceLanguage}-${targetLanguage}`;
+            if (!orderTranslatorPromises.has(languagePair)) {
+              const translatorPromise = createOrderTranslator(sourceLanguage, targetLanguage).catch(error => {
+                orderTranslatorPromises.delete(languagePair);
+                throw error;
+              });
+              orderTranslatorPromises.set(languagePair, translatorPromise);
+            }
+            let selectedTranslator = await orderTranslatorPromises.get(languagePair);
+            let translatedText;
+            try {
+              translatedText = await selectedTranslator.translator.translate(text);
+            } catch (error) {
+              if (selectedTranslator.kind !== "native") throw error;
+              console.warn("Browser translation failed; falling back to the on-device model:", error);
+              selectedTranslator = { kind: "local", translator: await getLocalOrderTranslator(sourceLanguage, targetLanguage) };
+              orderTranslatorPromises.set(languagePair, Promise.resolve(selectedTranslator));
+              translatedText = await selectedTranslator.translator.translate(text);
+            }
+            const hasTargetScript = targetLanguage === "ar" ? containsArabicText(translatedText) : !containsArabicText(translatedText);
+            if (selectedTranslator.kind === "native" && !hasTargetScript) {
+              selectedTranslator = { kind: "local", translator: await getLocalOrderTranslator(sourceLanguage, targetLanguage) };
+              orderTranslatorPromises.set(languagePair, Promise.resolve(selectedTranslator));
+              translatedText = await selectedTranslator.translator.translate(text);
+            }
+            const hasExpectedTargetScript = targetLanguage === "ar" ? containsArabicText(translatedText) : !containsArabicText(translatedText);
+            if (!hasExpectedTargetScript) {
+              throw new Error("The translation result does not match the target language.");
+            }
+            orderTextTranslationCache.set(cacheKey, translatedText);
+            return translatedText;
           } catch (error) {
-            if (selectedTranslator.kind !== "native") throw error;
-            console.warn("Browser translation failed; falling back to the on-device model:", error);
-            selectedTranslator = { kind: "local", translator: await getLocalOrderTranslator() };
-            orderTranslatorPromise = Promise.resolve(selectedTranslator);
-            translatedText = await selectedTranslator.translator.translate(text);
+            console.error(`Could not translate ${sourceLanguage} order text to ${targetLanguage} on device:`, error);
+            if (!orderTranslationNoticeShown) {
+              orderTranslationNoticeShown = true;
+              showToast(t("orderTranslationFailed"));
+            }
+            return text;
           }
-          if (selectedTranslator.kind === "native" && containsArabicText(translatedText)) {
-            selectedTranslator = { kind: "local", translator: await getLocalOrderTranslator() };
-            orderTranslatorPromise = Promise.resolve(selectedTranslator);
-            translatedText = await selectedTranslator.translator.translate(text);
-          }
-          if (containsArabicText(translatedText)) {
-            throw new Error("The translation result still contains Arabic text.");
-          }
-          orderTextTranslationCache.set(text, translatedText);
-          return translatedText;
-        } catch (error) {
-          console.error("Could not translate Arabic order text on device:", error);
-          if (!orderTranslationNoticeShown) {
-            orderTranslationNoticeShown = true;
-            showToast(t("orderTranslationFailed"));
-          }
-          return text;
+        })();
+        orderTextTranslationPromises.set(cacheKey, translationPromise);
+        try {
+          return await translationPromise;
+        } finally {
+          orderTextTranslationPromises.delete(cacheKey);
         }
       }
 
-      function openNewOrder() {
-        form.reset();
+      function openNewOrder(inquiry = false) {
+        resetOrderForm();
+        form.dataset.recordType = inquiry ? "inquiry" : "order";
+        setFormRecordType(inquiry);
         retainedOrderPhotos = [];
         pendingOrderPhotoFiles = [];
         renderOrderPhotoPreviews().catch(error => {
           console.error("Could not clear order picture previews:", error);
           showToast(t("photoUploadError"));
         });
-        form.elements.id.value = "";
         updateAddressFields();
         const employeeInput = form.elements.employee;
         employeeInput.disabled = false;
         employeeInput.readOnly = false;
         employeeInput.value = getEmployeeName();
         form.dataset.isNew = "true";
-        document.getElementById("autosaveStatus").textContent = t("autoSaveHint");
-        document.getElementById("dialogTitle").dataset.i18n = "newEventOrder";
-        document.getElementById("dialogTitle").textContent = t("newEventOrder");
+        setTranslatedText(document.getElementById("autosaveStatus"), recordKey("autoSaveHint", inquiry));
+        setTranslatedText(document.getElementById("dialogTitle"), recordKey("newEventOrder", inquiry));
         dialog.showModal();
         employeeInput.focus();
         employeeInput.select();
@@ -2310,7 +2524,10 @@
         const order = orders.find(item => item.id === id);
         if (!order || !currentUser || order.ownerId !== currentUser.id) return;
 
-        form.reset();
+        const inquiry = isInquiry(order);
+        resetOrderForm();
+        form.dataset.recordType = inquiry ? "inquiry" : "order";
+        setFormRecordType(inquiry);
         retainedOrderPhotos = Array.isArray(order.photos) ? [...order.photos] : [];
         pendingOrderPhotoFiles = [];
         renderOrderPhotoPreviews().catch(error => {
@@ -2339,9 +2556,8 @@
         }
         updateAddressFields();
         form.dataset.isNew = "false";
-        document.getElementById("autosaveStatus").textContent = t("ownOrderViewHint");
-        document.getElementById("dialogTitle").dataset.i18n = "editEventOrder";
-        document.getElementById("dialogTitle").textContent = t("editEventOrder");
+        setTranslatedText(document.getElementById("autosaveStatus"), recordKey("ownOrderViewHint", inquiry));
+        setTranslatedText(document.getElementById("dialogTitle"), recordKey("editEventOrder", inquiry));
         dialog.showModal();
         form.elements.customer.focus();
       }
@@ -2473,11 +2689,13 @@
 
         const details = document.getElementById("orderDetailsContent");
         const note = document.getElementById("orderDetailsNote");
-        note.textContent = t(order.ownerId === currentUser.id ? "ownOrderViewHint" : "sharedOrderViewHint");
+        const inquiry = isInquiry(order);
+        setFormRecordType(inquiry);
+        note.textContent = t(recordKey(order.ownerId === currentUser.id ? "ownOrderViewHint" : "sharedOrderViewHint", inquiry));
         const savedAt = order.createdAt || order.updatedAt;
         const savedTimestamp = formatOrderSavedAt(savedAt);
         const lastEdited = document.getElementById("orderDetailsLastEdited");
-        document.getElementById("orderDetailsSerial").textContent = t("orderNumberLabel")
+        document.getElementById("orderDetailsSerial").textContent = t(recordKey("orderNumberLabel", inquiry))
           .replace("{serial}", order.serialNumber || "—");
         document.getElementById("orderDetailsSavedDate").textContent = t("orderSavedDate")
           .replace("{date}", savedAt ? savedTimestamp.date : formatDate(order.orderDate));
@@ -2511,7 +2729,8 @@
               "partyDate", "visitDate", "deliveryDate", "deliveryTime", "partyType", "partyDateAdditional", "invitationCount",
               "requirements", "tent", "partyEndDate", "partyEndTime", "price", "status"
             ]
-          }
+          },
+          { title: "inquiryFollowUp", fields: inquiry ? inquiryOnlyFields : [] }
         ];
         let hasDetails = false;
         sections.forEach(section => {
@@ -2530,7 +2749,7 @@
               displayValue = formatDelivery(null, displayValue);
             }
 
-            return { label: control.labels[0].textContent.trim(), value: displayValue };
+            return { name, label: control.labels[0].textContent.trim(), value: displayValue };
           }).filter(Boolean);
           if (!rows.length) return;
 
@@ -2553,10 +2772,15 @@
             value.textContent = row.value;
             item.append(label, value);
             grid.appendChild(item);
-            if (language === "en" && containsArabicText(row.value)) {
+            const targetLanguage = language;
+            const sourceLanguage = targetLanguage === "en" ? "ar" : "en";
+            const shouldTranslate = sourceLanguage === "ar"
+              ? containsArabicText(row.value)
+              : ["partyType", "requirements", "tent", "followUpNotes"].includes(row.name) && containsLatinText(row.value);
+            if (shouldTranslate) {
               value.textContent = t("orderTextTranslating");
-              translateOrderTextOnDevice(row.value).then(translatedText => {
-                if (detailsRenderVersion !== orderDetailsRenderVersion || language !== "en" || !value.isConnected) return;
+              translateOrderTextOnDevice(row.value, sourceLanguage, targetLanguage).then(translatedText => {
+                if (detailsRenderVersion !== orderDetailsRenderVersion || language !== targetLanguage || !value.isConnected) return;
                 value.textContent = translatedText;
               });
             }
@@ -2671,7 +2895,11 @@
         return supabaseClient.storage.from("event-order-photos").remove(paths);
       }
 
-      document.getElementById("newOrderButton").addEventListener("click", openNewOrder);
+      document.getElementById("newOrderButton").addEventListener("click", () => openNewOrder());
+      document.getElementById("newInquiryButton").addEventListener("click", () => openNewOrder(true));
+      document.querySelectorAll("[data-record-view]").forEach(button => {
+        button.addEventListener("click", () => setRecordView(button.dataset.recordView));
+      });
       document.getElementById("closeDialogButton").addEventListener("click", () => dialog.close());
       document.getElementById("cancelButton").addEventListener("click", () => dialog.close());
       const orderDetailsDialog = document.getElementById("orderDetailsDialog");
@@ -2925,10 +3153,13 @@
             showToast(t("onlyOrderOwnerCanEdit"));
             return;
           }
+          const inquiry = existingOrder ? isInquiry(existingOrder) : form.dataset.recordType === "inquiry";
+          if (!inquiry) inquiryOnlyFields.forEach(name => { delete values[name]; });
           const previousPhotos = existingOrder && Array.isArray(existingOrder.photos) ? existingOrder.photos : [];
           const orderDate = values.orderDate || (existingOrder && existingOrder.orderDate) || getCurrentOrderDate();
           const createdAt = existingOrder && (existingOrder.createdAt || existingOrder.updatedAt) || new Date().toISOString();
           let serialNumber = values.serialNumber || (existingOrder && existingOrder.serialNumber);
+          if (!serialNumber && inquiry) serialNumber = createInquiryNumber();
           if (!serialNumber) {
             try {
               serialNumber = await requestOrderSerialNumber(orderId, orderDate);
@@ -2956,6 +3187,7 @@
           const updatedAt = new Date().toISOString();
           const order = {
             ...values,
+            ...(inquiry ? { recordType: "inquiry" } : {}),
             photos,
             orderDate,
             serialNumber,
@@ -2998,9 +3230,9 @@
               showToast(t("photoUploadError"));
             }
           }
-          render();
+          setRecordView(inquiry ? "inquiry" : "order");
           dialog.close();
-          showToast(existingIndex >= 0 ? t("orderUpdated") : t("orderSaved"));
+          showToast(t(recordKey(existingIndex >= 0 ? "orderUpdated" : "orderSaved", inquiry)));
           checkPartyReminders();
           if (shouldPrint) {
             openOrderDetails(order.id);
@@ -3020,6 +3252,8 @@
           if (!order || !requirementText) return;
 
           const originalText = String(order.requirements || "—");
+          const sourceLanguage = language === "en" ? "ar" : "en";
+          const targetLanguage = language;
           const requirementsContainer = requirementText.closest(".requirements-text");
           if (translateRequirementButton.dataset.translated === "true") {
             requirementText.textContent = originalText;
@@ -3033,9 +3267,10 @@
           translateRequirementButton.disabled = true;
           requirementText.textContent = t("orderTextTranslating");
           try {
-            const translatedText = await translateOrderTextOnDevice(originalText);
+            const translatedText = await translateOrderTextOnDevice(originalText, sourceLanguage, targetLanguage);
             if (!translateRequirementButton.isConnected || !requirementText.isConnected) return;
-            if (translatedText === originalText || containsArabicText(translatedText)) {
+            const hasTargetScript = targetLanguage === "ar" ? containsArabicText(translatedText) : !containsArabicText(translatedText);
+            if (translatedText === originalText || !hasTargetScript) {
               requirementText.textContent = originalText;
               return;
             }
